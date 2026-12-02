@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kselis | Word Editor</title>
+  <link rel="icon" href="../media/pictures/logo/kselis_logo_nobg_light.png" type="image/png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Infant:wght@600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+  <style>
+    :root {
+      --bg: #fafafa;
+      --card-bg: #ffffff;
+      --surface-alt: #f5f5f5;
+      --text: #111111;
+      --muted: #666666;
+      --accent: #000000;
+      --accent-text: #ffffff;
+      --border: #dddddd;
+      --hover-bg: #f0f0f0;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --code-bg: #f4f4f4;
+      --code-text: #c2410c;
+      --analogy-bg: #f4f7fb;
+      --analogy-border: #111111;
+      --def-bg: #f9f8f3;
+      --def-border: #854d0e;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --radius: 4px;
+      --font-brand: 'Cormorant Infant', serif;
+      --font-heading: 'Playfair Display', serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --topbar-h: 52px;
+      --toolbar-h: 44px;
+    }
+
+    body.dark-theme {
+      --bg: #121212;
+      --card-bg: #1c1c1c;
+      --surface-alt: #242424;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --accent: #ffffff;
+      --accent-text: #111111;
+      --border: #333333;
+      --hover-bg: #2a2a2a;
+      --danger: #f87171;
+      --danger-bg: #2c1a1a;
+      --code-bg: #2a2a2a;
+      --code-text: #fb923c;
+      --analogy-bg: #1f242d;
+      --analogy-border: #e5e5e5;
+      --def-bg: #26231a;
+      --def-border: #facc15;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body.dark-theme {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    .app-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+    /* --- ROW 1: TOP BAR --- */
+    .top-bar {
+      height: var(--topbar-h);
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 120;
+      flex-shrink: 0;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text);
+      padding-right: 10px;
+      margin-right: 4px;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      height: 24px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .brand-logo.saving { animation: logoPulse 0.9s ease-in-out infinite; }
+    @keyframes logoPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.92); }
+    }
+    .brand-name {
+      font-family: var(--font-brand);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .doc-title-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      padding: 5px 8px;
+      width: 240px;
+      max-width: 32vw;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .doc-title-input:hover { background: var(--hover-bg); }
+    .doc-title-input:focus { background: var(--card-bg); border-color: var(--border); }
+
+    /* --- ROW 2: FORMATTING TOOLBAR --- */
+    .format-bar {
+      height: var(--toolbar-h);
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      z-index: 110;
+      flex-shrink: 0;
+    }
+    .format-bar::-webkit-scrollbar { display: none; }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 6px;
+      border-radius: var(--radius);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .icon-btn .material-symbols-outlined { font-size: 19px; }
+    .icon-btn:hover { background: var(--hover-bg); color: var(--text); }
+    .icon-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .color-bar {
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      bottom: 4px;
+      height: 3px;
+      border-radius: 2px;
+      background: currentColor;
+      pointer-events: none;
+    }
+    .hidden-color {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      border: 0;
+      padding: 0;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: opacity 0.15s;
+    }
+    .primary-btn:hover { opacity: 0.86; }
+    .primary-btn .material-symbols-outlined { font-size: 17px; }
+
+    .v-sep { width: 1px; height: 20px; background: var(--border); margin: 0 5px; flex-shrink: 0; }
+
+    .tool-select {
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0 6px;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .tool-select.w-style { width: 112px; }
+    .tool-select.w-font { width: 128px; }
+    .tool-select.w-size { width: 62px; }
+    .tool-select.w-lh { width: 66px; }
+
+    .menu-wrap { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 230px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 300;
+    }
+    .dropdown-menu.open { display: flex; }
+    .dropdown-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 6px 10px 4px;
+      font-weight: 600;
+    }
+    .dropdown-item {
+      background: transparent;
+      border: none;
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .dropdown-item:hover { background: var(--hover-bg); }
+    .dropdown-item .material-symbols-outlined { font-size: 18px; color: var(--muted); }
+    .dropdown-item.danger { color: var(--danger); }
+    .dropdown-item.danger .material-symbols-outlined { color: var(--danger); }
+    .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* --- FIND & REPLACE BAR --- */
+    .find-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      z-index: 105;
+    }
+    .find-bar.open { display: flex; }
+    .find-bar input {
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      padding: 0 10px;
+      outline: none;
+      width: 170px;
+    }
+    .find-bar input:focus { border-color: var(--accent); }
+    .find-count { font-size: 0.75rem; color: var(--muted); min-width: 46px; }
+    .find-bar .icon-btn { border-color: var(--border); background: var(--card-bg); }
+    .find-bar .icon-btn:hover { background: var(--hover-bg); }
+
+    /* --- WORKSPACE --- */
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+
+    .outline-drawer {
+      width: 240px;
+      background: var(--card-bg);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 90;
+    }
+    .outline-drawer.open { display: flex; }
+    .outline-title {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 600;
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .outline-item {
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.83rem;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .outline-item:hover { background: var(--hover-bg); color: var(--text); }
+    .outline-item.h1 { font-weight: 600; color: var(--text); }
+    .outline-item.h2 { padding-left: 16px; }
+    .outline-item.h3 { padding-left: 26px; font-size: 0.78rem; }
+    .outline-empty { font-size: 0.8rem; color: var(--muted); padding: 8px 4px; font-style: italic; }
+
+    .editor-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 24px 72px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    #editor {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 820px;
+      min-height: calc(100vh - 170px);
+      padding: 56px 72px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      outline: none;
+      line-height: 1.75;
+      font-size: 1.03rem;
+      color: var(--text);
+      word-wrap: break-word;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    #editor h1 {
+      font-family: var(--font-heading);
+      font-size: 2.35rem;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0 0 0.6em;
+      color: var(--text);
+    }
+    #editor h2 {
+      font-family: var(--font-heading);
+      font-size: 1.6rem;
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 1.4em 0 0.5em;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    #editor h3 {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 1.2em 0 0.4em;
+      color: var(--text);
+    }
+    #editor p { margin: 0 0 0.9em; }
+    #editor a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+    #editor ul, #editor ol { padding-left: 1.6em; margin: 0.4em 0 1em; }
+    #editor li { margin-bottom: 0.35em; }
+    #editor hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+    #editor blockquote {
+      margin: 18px 0;
+      padding: 10px 18px;
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+      font-style: italic;
+      background: var(--surface-alt);
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    #editor code {
+      font-family: var(--font-mono);
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.88em;
+    }
+    #editor pre {
+      font-family: var(--font-mono);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin: 18px 0;
+    }
+    #editor pre code { background: transparent; color: var(--text); padding: 0; }
+
+    #editor .section { margin-bottom: 28px; }
+    #editor .analogy {
+      background: var(--analogy-bg);
+      border-left: 3px solid var(--analogy-border);
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    #editor .example {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: var(--radius);
+    }
+    #editor .definition {
+      background: var(--def-bg);
+      border-left: 3px solid var(--def-border);
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    #editor table {
+      border-collapse: collapse;
+      width: 100%;
+      border: 1px solid var(--border);
+      margin: 22px 0;
+      font-size: 0.95rem;
+    }
+    #editor th, #editor td {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      text-align: left;
+      min-width: 60px;
+    }
+    #editor th { background-color: var(--surface-alt); font-weight: 600; }
+
+    #editor .image-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 28px 0;
+      padding: 18px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    #editor .image-section img {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 2px;
+      object-fit: contain;
+    }
+    #editor .image-section .caption {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      width: 100%;
+      outline: none;
+    }
+
+    #editor .page-break {
+      border: none;
+      border-top: 2px dashed var(--border);
+      margin: 32px 0;
+      height: 0;
+      position: relative;
+      user-select: none;
+    }
+    #editor .page-break::after {
+      content: 'Page break';
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card-bg);
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0 10px;
+    }
+
+    /* --- STATUS BAR --- */
+    .status-bar {
+      height: 30px;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    body.focus-mode .format-bar,
+    body.focus-mode .find-bar,
+    body.focus-mode .outline-drawer,
+    body.focus-mode .status-bar { display: none !important; }
+    body.focus-mode .editor-scroll { padding-top: 24px; }
+
+    .mobile-tooltip, .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 7px 14px;
+      border-radius: var(--radius);
+      font-size: 0.8rem;
+      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 500;
+      white-space: nowrap;
+    }
+    .mobile-tooltip { top: calc(var(--topbar-h) + var(--toolbar-h) + 10px); }
+    .toast { bottom: 44px; }
+    .mobile-tooltip.visible, .toast.show { opacity: 1; }
+
+    /* --- CLEAN PRINT / PDF --- */
+    @page { margin: 0; }
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .top-bar, .format-bar, .find-bar, .outline-drawer, .status-bar, .mobile-tooltip, .toast { display: none !important; }
+      .app-shell, .workspace, .editor-scroll {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #editor {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 18mm !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+        color: #111111 !important;
+        background: #ffffff !important;
+      }
+      #editor .page-break { border: none; page-break-after: always; break-after: page; margin: 0; }
+      #editor .page-break::after { display: none; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+
+    /* --- MOBILE VIEW --- */
+    @media (max-width: 768px) {
+      .brand-name { display: none; }
+      .brand-link { padding-right: 8px; margin-right: 2px; }
+      .brand-logo { height: 22px; }
+      .hide-mobile { display: none !important; }
+
+      .top-bar {
+        padding: 0 8px;
+        gap: 6px;
+        padding-top: env(safe-area-inset-top);
+        height: calc(var(--topbar-h) + env(safe-area-inset-top));
+      }
+      .doc-title-input {
+        width: auto;
+        flex: 1;
+        max-width: none;
+        min-width: 0;
+        font-size: 0.95rem;
+        padding: 4px 6px;
+      }
+      .format-bar { padding: 0 8px; }
+      .icon-btn { min-width: 38px; height: 38px; }
+      .find-bar input { width: 46vw; }
+
+      .outline-drawer {
+        position: fixed;
+        top: calc(var(--topbar-h) + var(--toolbar-h) + env(safe-area-inset-top));
+        bottom: 30px;
+        left: 0;
+        width: min(270px, 82vw);
+        box-shadow: var(--shadow);
+      }
+      .editor-scroll { padding: 14px 10px 60px; }
+      #editor {
+        padding: 26px 18px;
+        min-height: calc(100dvh - 150px);
+        font-size: 1rem;
+      }
+      #editor h1 { font-size: 1.85rem; }
+      #editor h2 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ROW 1: TOP BAR -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="/" class="brand-link" title="Kselis Home">
+          <img id="brandLogo" src="../media/pictures/logo/kselis_logo_nobg_light.png" alt="Kselis" class="brand-logo" onerror="this.style.display='none'">
+          <span class="brand-name">KSELIS</span>
+        </a>
+        <input type="text" id="docTitle" class="doc-title-input" value="Untitled Note" aria-label="Document Title" />
+      </div>
+
+      <div class="top-right">
+        <button class="icon-btn" title="Undo (Ctrl+Z)" data-act="undo"><span class="material-symbols-outlined">undo</span></button>
+        <button class="icon-btn" title="Redo (Ctrl+Y)" data-act="redo"><span class="material-symbols-outlined">redo</span></button>
+        <button class="icon-btn" id="btnFind" title="Find &amp; Replace (Ctrl+F)" data-act="find"><span class="material-symbols-outlined">find_replace</span></button>
+        <button class="icon-btn" id="btnOutline" title="Document Outline" data-act="outline"><span class="material-symbols-outlined">toc</span></button>
+        <button class="icon-btn hide-mobile" id="btnFocus" title="Focus Mode" data-act="focus"><span class="material-symbols-outlined">fullscreen</span></button>
+        <button class="primary-btn hide-mobile" title="Print or Save as PDF" data-act="print">
+          <span class="material-symbols-outlined">picture_as_pdf</span>
+          <span>PDF</span>
+        </button>
+
+        <div class="menu-wrap">
+          <button class="icon-btn" id="btnMenu" title="More Options"><span class="material-symbols-outlined">more_vert</span></button>
+          <div class="dropdown-menu" id="mainMenu">
+            <div class="dropdown-label">Export</div>
+            <button class="dropdown-item" data-act="print">
+              <span class="material-symbols-outlined">picture_as_pdf</span>Print / Save PDF
+            </button>
+            <button class="dropdown-item" data-act="exportDoc">
+              <span class="material-symbols-outlined">description</span>Export Word (.doc)
+            </button>
+            <button class="dropdown-item" data-act="exportHtml">
+              <span class="material-symbols-outlined">html</span>Export Note (.html)
+            </button>
+            <button class="dropdown-item" data-act="downloadCss">
+              <span class="material-symbols-outlined">css</span>Download Stylesheet (.css)
+            </button>
+            <div class="dropdown-sep"></div>
+            <div class="dropdown-label">Backup (.kselis-doc)</div>
+            <button class="dropdown-item" data-act="saveBackup">
+              <span class="material-symbols-outlined">download</span>Save Backup File
+            </button>
+            <button class="dropdown-item" data-act="openBackup">
+              <span class="material-symbols-outlined">upload_file</span>Open Backup File
+            </button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" data-act="theme">
+              <span class="material-symbols-outlined" id="themeIcon">dark_mode</span>
+              <span id="themeText">Dark Mode</span>
+            </button>
+            <button class="dropdown-item danger" data-act="clear">
+              <span class="material-symbols-outlined">delete_sweep</span>Clear Document
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ROW 2: FORMATTING TOOLBAR -->
+    <nav class="format-bar" id="formatBar" aria-label="Formatting Tools">
+      <select id="selStyle" class="tool-select w-style" title="Text Style">
+        <option value="" disabled selected>Style</option>
+        <option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option>
+        <option value="h3">Heading 3</option>
+        <option value="p">Paragraph</option>
+      </select>
+      <select id="selFont" class="tool-select w-font" title="Font">
+        <option value="" disabled selected>Font</option>
+        <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">Default Sans</option>
+        <option value="'Playfair Display', serif">Playfair Display</option>
+        <option value="'Cormorant Infant', serif">Cormorant Infant</option>
+        <option value="Georgia, serif">Georgia</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+        <option value="Arial, Helvetica, sans-serif">Arial</option>
+        <option value="'JetBrains Mono', ui-monospace, Menlo, monospace">JetBrains Mono</option>
+      </select>
+      <select id="selSize" class="tool-select w-size" title="Font Size (px)">
+        <option value="" disabled selected>Size</option>
+        <option value="12">12</option>
+        <option value="14">14</option>
+        <option value="16">16</option>
+        <option value="18">18</option>
+        <option value="20">20</option>
+        <option value="24">24</option>
+        <option value="28">28</option>
+        <option value="32">32</option>
+        <option value="40">40</option>
+      </select>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" data-cmd="bold" title="Bold (Ctrl+B)" data-act="exec" data-arg="bold"><span class="material-symbols-outlined">format_bold</span></button>
+      <button class="icon-btn" data-cmd="italic" title="Italic (Ctrl+I)" data-act="exec" data-arg="italic"><span class="material-symbols-outlined">format_italic</span></button>
+      <button class="icon-btn" data-cmd="underline" title="Underline (Ctrl+U)" data-act="exec" data-arg="underline"><span class="material-symbols-outlined">format_underlined</span></button>
+      <button class="icon-btn" data-cmd="strikeThrough" title="Strikethrough" data-act="exec" data-arg="strikeThrough"><span class="material-symbols-outlined">strikethrough_s</span></button>
+      <button class="icon-btn" data-cmd="subscript" title="Subscript" data-act="exec" data-arg="subscript"><span class="material-symbols-outlined">subscript</span></button>
+      <button class="icon-btn" data-cmd="superscript" title="Superscript" data-act="exec" data-arg="superscript"><span class="material-symbols-outlined">superscript</span></button>
+      <button class="icon-btn" title="Text Color" data-act="textColor">
+        <span class="material-symbols-outlined">format_color_text</span><i class="color-bar" id="textBar" style="color:#c2410c"></i>
+        <input type="color" id="textColor" class="hidden-color" value="#c2410c" tabindex="-1">
+      </button>
+      <button class="icon-btn" title="Highlight Color" data-act="hiliteColor">
+        <span class="material-symbols-outlined">ink_highlighter</span><i class="color-bar" id="hiliteBar" style="color:#fde047"></i>
+        <input type="color" id="hiliteColor" class="hidden-color" value="#fde047" tabindex="-1">
+      </button>
+      <button class="icon-btn" title="Inline Code" data-act="inlineCode"><span class="material-symbols-outlined">code</span></button>
+      <button class="icon-btn" title="Clear Formatting" data-act="clearFormat"><span class="material-symbols-outlined">format_clear</span></button>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" data-cmd="justifyLeft" title="Align Left" data-act="exec" data-arg="justifyLeft"><span class="material-symbols-outlined">format_align_left</span></button>
+      <button class="icon-btn" data-cmd="justifyCenter" title="Align Center" data-act="exec" data-arg="justifyCenter"><span class="material-symbols-outlined">format_align_center</span></button>
+      <button class="icon-btn" data-cmd="justifyRight" title="Align Right" data-act="exec" data-arg="justifyRight"><span class="material-symbols-outlined">format_align_right</span></button>
+      <button class="icon-btn" data-cmd="justifyFull" title="Justify" data-act="exec" data-arg="justifyFull"><span class="material-symbols-outlined">format_align_justify</span></button>
+      <select id="selLine" class="tool-select w-lh" title="Line Spacing">
+        <option value="" disabled selected>Line</option>
+        <option value="1.15">1.15</option>
+        <option value="1.5">1.5</option>
+        <option value="1.75">1.75</option>
+        <option value="2">2.0</option>
+        <option value="2.5">2.5</option>
+      </select>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" data-cmd="insertUnorderedList" title="Bullet List" data-act="exec" data-arg="insertUnorderedList"><span class="material-symbols-outlined">format_list_bulleted</span></button>
+      <button class="icon-btn" data-cmd="insertOrderedList" title="Numbered List" data-act="exec" data-arg="insertOrderedList"><span class="material-symbols-outlined">format_list_numbered</span></button>
+      <button class="icon-btn" title="Indent" data-act="exec" data-arg="indent"><span class="material-symbols-outlined">format_indent_increase</span></button>
+      <button class="icon-btn" title="Outdent" data-act="exec" data-arg="outdent"><span class="material-symbols-outlined">format_indent_decrease</span></button>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" title="Insert Link" data-act="link"><span class="material-symbols-outlined">link</span></button>
+      <button class="icon-btn" title="Insert Image" data-act="image"><span class="material-symbols-outlined">image</span></button>
+      <button class="icon-btn" title="Quote" data-act="block" data-arg="blockquote"><span class="material-symbols-outlined">format_quote</span></button>
+      <button class="icon-btn" title="Code Block" data-act="insertBlock" data-arg="codeblock"><span class="material-symbols-outlined">terminal</span></button>
+      <button class="icon-btn" title="Divider Line" data-act="exec" data-arg="insertHorizontalRule"><span class="material-symbols-outlined">horizontal_rule</span></button>
+      <button class="icon-btn" title="Page Break" data-act="insertBlock" data-arg="pagebreak"><span class="material-symbols-outlined">insert_page_break</span></button>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" title="Section Wrapper" data-act="insertBlock" data-arg="section"><span class="material-symbols-outlined">view_agenda</span></button>
+      <button class="icon-btn" title="Analogy Box" data-act="insertBlock" data-arg="analogy"><span class="material-symbols-outlined">lightbulb</span></button>
+      <button class="icon-btn" title="Definition / Formula Box" data-act="insertBlock" data-arg="definition"><span class="material-symbols-outlined">menu_book</span></button>
+      <button class="icon-btn" title="Example Box" data-act="insertBlock" data-arg="example"><span class="material-symbols-outlined">edit_note</span></button>
+
+      <div class="v-sep"></div>
+
+      <button class="icon-btn" title="Insert Table" data-act="table"><span class="material-symbols-outlined">table</span></button>
+      <button class="icon-btn" title="Add Table Row" data-act="addRow"><span class="material-symbols-outlined">table_rows</span></button>
+      <button class="icon-btn" title="Add Table Column" data-act="addCol"><span class="material-symbols-outlined">view_column</span></button>
+      <button class="icon-btn" title="Delete Table Row" data-act="delRow"><span class="material-symbols-outlined">delete</span>Row</button>
+      <button class="icon-btn" title="Delete Table Column" data-act="delCol"><span class="material-symbols-outlined">delete</span>Col</button>
+    </nav>
+
+    <!-- FIND & REPLACE -->
+    <div class="find-bar" id="findBar">
+      <input type="text" id="findInput" placeholder="Find" aria-label="Find" />
+      <input type="text" id="replaceInput" placeholder="Replace with" aria-label="Replace with" />
+      <span class="find-count" id="findCount"></span>
+      <button class="icon-btn" title="Previous match" data-act="findPrev"><span class="material-symbols-outlined">keyboard_arrow_up</span></button>
+      <button class="icon-btn" title="Next match" data-act="findNext"><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+      <button class="icon-btn" title="Replace this match" data-act="replaceOne">Replace</button>
+      <button class="icon-btn" title="Replace every match" data-act="replaceAll">Replace all</button>
+      <button class="icon-btn" title="Close" data-act="find"><span class="material-symbols-outlined">close</span></button>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+      <aside class="outline-drawer" id="outlineDrawer">
+        <div class="outline-title">
+          <span>Outline</span>
+          <button class="icon-btn" style="height:26px; min-width:26px;" data-act="outline">
+            <span class="material-symbols-outlined" style="font-size:17px;">close</span>
+          </button>
+        </div>
+        <div id="outlineList"></div>
+      </aside>
+
+      <main class="editor-scroll">
+        <article id="editor" contenteditable="true" spellcheck="true">
+          <h1>Note Title</h1>
+          <div class="section">
+            <h2>Introduction</h2>
+            <p>Start typing your notes here. Use the toolbar above to format text, add study blocks (Analogy, Definition, Example), or insert tables and images.</p>
+            <ul>
+              <li>Press <strong>Tab</strong> / <strong>Shift+Tab</strong> to indent or outdent lists.</li>
+              <li>Open the <strong>Outline</strong> icon to jump between headings in long documents.</li>
+            </ul>
+          </div>
+        </article>
+      </main>
+    </div>
+
+    <!-- STATUS BAR -->
+    <footer class="status-bar">
+      <span id="wordStats">0 words · 0 min read</span>
+      <span>Auto-saved locally</span>
+    </footer>
+  </div>
+
+  <input type="file" id="imageUpload" accept="image/*" style="display: none;">
+  <input type="file" id="importDocInput" accept=".kselis-doc,.json" style="display: none;">
+  <div class="mobile-tooltip" id="customTooltip">Tool Name</div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var LOGO_LIGHT = '../media/pictures/logo/kselis_logo_nobg_light.png';
+    var LOGO_DARK  = '../media/pictures/logo/kselis_logo_nobg_dark.png';
+    var DB_NAME = 'kselis_editor_db';
+    var STORE_NAME = 'docs';
+    var DOC_KEY = 'main_doc';
+
+    function $(id) { return document.getElementById(id); }
+
+    var editor = $('editor');
+    var docTitle = $('docTitle');
+    var brandLogo = $('brandLogo');
+    var outlineDrawer = $('outlineDrawer');
+    var outlineList = $('outlineList');
+    var wordStats = $('wordStats');
+    var mainMenu = $('mainMenu');
+    var findBar = $('findBar');
+    var findInput = $('findInput');
+    var replaceInput = $('replaceInput');
+    var findCount = $('findCount');
+
+    /* ---------- Toast ---------- */
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+
+    /* ---------- Selection preservation ---------- */
+    var savedRange = null;
+
+    function saveSelection() {
+      var sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        var r = sel.getRangeAt(0);
+        if (editor.contains(r.commonAncestorContainer)) savedRange = r.cloneRange();
+      }
+    }
+
+    function restoreSelection() {
+      editor.focus();
+      if (savedRange) {
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      }
+    }
+
+    function exec(cmd, val) {
+      restoreSelection();
+      try { document.execCommand(cmd, false, val === undefined ? null : val); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function afterChange() {
+      updateActiveCommands();
+      scheduleSave();
+    }
+
+    document.addEventListener('selectionchange', function () {
+      saveSelection();
+      if (editor.contains(document.activeElement)) updateActiveCommands();
+    });
+
+    /* keep editor focus when pressing toolbar buttons */
+    ['formatBar'].forEach(function (id) {
+      $(id).addEventListener('mousedown', function (e) {
+        if (e.target.closest('button')) e.preventDefault();
+      });
+    });
+    document.querySelector('.top-right').addEventListener('mousedown', function (e) {
+      if (e.target.closest('button')) e.preventDefault();
+    });
+
+    /* ---------- Theme ---------- */
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark-theme', isDark);
+      $('themeIcon').textContent = isDark ? 'light_mode' : 'dark_mode';
+      $('themeText').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      brandLogo.style.display = 'block';
+      brandLogo.src = isDark ? LOGO_DARK : LOGO_LIGHT;
+    }
+    try { if (localStorage.getItem('kselis_theme') === 'dark') applyTheme(true); } catch (e) {}
+
+    function toggleTheme() {
+      var next = !document.body.classList.contains('dark-theme');
+      try { localStorage.setItem('kselis_theme', next ? 'dark' : 'light'); } catch (e) {}
+      applyTheme(next);
+    }
+
+    /* ---------- Menu ---------- */
+    $('btnMenu').addEventListener('click', function (e) {
+      e.stopPropagation();
+      mainMenu.classList.toggle('open');
+    });
+    window.addEventListener('click', function () { mainMenu.classList.remove('open'); });
+
+    /* ---------- Focus mode & outline ---------- */
+    function toggleFocus() {
+      document.body.classList.toggle('focus-mode');
+      $('btnFocus').classList.toggle('active', document.body.classList.contains('focus-mode'));
+    }
+
+    function toggleOutline() {
+      outlineDrawer.classList.toggle('open');
+      $('btnOutline').classList.toggle('active', outlineDrawer.classList.contains('open'));
+      if (outlineDrawer.classList.contains('open')) refreshOutline();
+    }
+
+    function refreshOutline() {
+      var heads = editor.querySelectorAll('h1, h2, h3');
+      outlineList.innerHTML = '';
+      if (!heads.length) {
+        outlineList.innerHTML = '<div class="outline-empty">Add H1, H2, or H3 headings to build an outline.</div>';
+        return;
+      }
+      heads.forEach(function (h) {
+        var text = h.textContent.trim();
+        if (!text) return;
+        var btn = document.createElement('button');
+        btn.className = 'outline-item ' + h.tagName.toLowerCase();
+        btn.textContent = text;
+        btn.addEventListener('click', function () {
+          h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (window.innerWidth <= 768) toggleOutline();
+        });
+        outlineList.appendChild(btn);
+      });
+    }
+
+    /* ---------- Stats ---------- */
+    function updateStats() {
+      var text = (editor.innerText || '').trim();
+      var words = text ? text.split(/\s+/).length : 0;
+      var mins = Math.max(1, Math.ceil(words / 200));
+      wordStats.textContent = words === 0
+        ? '0 words · 0 min read'
+        : words + ' words · ' + text.length + ' characters · ' + mins + ' min read';
+    }
+
+    /* ---------- IndexedDB autosave ---------- */
+    function openDB() {
+      return new Promise(function (resolve, reject) {
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    }
+
+    var saveTimer = null;
+    function scheduleSave() {
+      updateStats();
+      if (outlineDrawer.classList.contains('open')) refreshOutline();
+      brandLogo.classList.add('saving');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        openDB().then(function (db) {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put({
+            title: docTitle.value,
+            html: editor.innerHTML,
+            updatedAt: new Date().toISOString()
+          }, DOC_KEY);
+          tx.oncomplete = function () { setTimeout(function () { brandLogo.classList.remove('saving'); }, 250); };
+          tx.onerror = function () { brandLogo.classList.remove('saving'); };
+        }).catch(function () { brandLogo.classList.remove('saving'); });
+      }, 450);
+    }
+
+    function loadSavedDoc() {
+      openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(DOC_KEY);
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).then(function (data) {
+        if (data && data.html) {
+          editor.innerHTML = data.html;
+          if (data.title) docTitle.value = data.title;
+        } else {
+          try {
+            var legacy = localStorage.getItem('kselis_notes_state');
+            if (legacy) editor.innerHTML = legacy;
+          } catch (e) {}
+        }
+        updateStats();
+      }).catch(function () { updateStats(); });
+    }
+
+    editor.addEventListener('input', scheduleSave);
+    docTitle.addEventListener('input', scheduleSave);
+
+    /* ---------- Active toolbar state ---------- */
+    function updateActiveCommands() {
+      document.querySelectorAll('.icon-btn[data-cmd]').forEach(function (btn) {
+        try { btn.classList.toggle('active', document.queryCommandState(btn.getAttribute('data-cmd'))); } catch (e) {}
+      });
+    }
+
+    /* ---------- Text formatting helpers ---------- */
+    function setBlock(tag) {
+      restoreSelection();
+      try { document.execCommand('formatBlock', false, '<' + tag + '>'); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function setFont(family) {
+      restoreSelection();
+      try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+      try { document.execCommand('fontName', false, family); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function setFontSize(px) {
+      restoreSelection();
+      try { document.execCommand('styleWithCSS', false, false); } catch (e) {}
+      try { document.execCommand('fontSize', false, '7'); } catch (e) {}
+      var spans = [];
+      editor.querySelectorAll('font[size="7"]').forEach(function (f) {
+        var s = document.createElement('span');
+        s.style.fontSize = px + 'px';
+        while (f.firstChild) s.appendChild(f.firstChild);
+        f.parentNode.replaceChild(s, f);
+        spans.push(s);
+      });
+      if (spans.length) {
+        var r = document.createRange();
+        r.setStartBefore(spans[0]);
+        r.setEndAfter(spans[spans.length - 1]);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function applyColor(kind, value) {
+      restoreSelection();
+      try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+      if (kind === 'text') {
+        try { document.execCommand('foreColor', false, value); } catch (e) {}
+      } else {
+        var ok = false;
+        try { ok = document.execCommand('hiliteColor', false, value); } catch (e) {}
+        if (!ok) { try { document.execCommand('backColor', false, value); } catch (e) {} }
+      }
+      saveSelection();
+      afterChange();
+    }
+
+    function wrapInlineCode() {
+      restoreSelection();
+      var sel = window.getSelection();
+      var text = (sel && sel.toString()) || 'code';
+      var safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      try { document.execCommand('insertHTML', false, '<code>' + safe + '</code>&nbsp;'); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function clearFormatting() {
+      restoreSelection();
+      try { document.execCommand('removeFormat'); } catch (e) {}
+      try { document.execCommand('unlink'); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function setLineHeight(value) {
+      restoreSelection();
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      var range = sel.getRangeAt(0);
+      var blocks = Array.prototype.filter.call(
+        editor.querySelectorAll('p, h1, h2, h3, li, blockquote, pre'),
+        function (el) { return range.intersectsNode(el); }
+      );
+      if (!blocks.length) {
+        var n = range.startContainer;
+        while (n && n !== editor && !/^(P|H1|H2|H3|LI|BLOCKQUOTE|PRE|DIV)$/.test(n.nodeName)) n = n.parentNode;
+        if (n && n !== editor) blocks = [n];
+      }
+      blocks.forEach(function (b) { b.style.lineHeight = value; });
+      afterChange();
+    }
+
+    function insertLink() {
+      saveSelection();
+      var url = prompt('Enter URL:', 'https://');
+      if (!url) return;
+      restoreSelection();
+      var sel = window.getSelection();
+      if (sel && sel.isCollapsed) {
+        try { document.execCommand('insertHTML', false, '<a href="' + url.replace(/"/g, '&quot;') + '">' + url.replace(/</g, '&lt;') + '</a>'); } catch (e) {}
+      } else {
+        try { document.execCommand('createLink', false, url); } catch (e) {}
+      }
+      saveSelection();
+      afterChange();
+    }
+
+    /* ---------- Block insertion ---------- */
+    function insertNodeAtCaret(block) {
+      restoreSelection();
+      var sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+        var range = sel.getRangeAt(0);
+        range.deleteContents();
+        var n = range.startContainer;
+        while (n.parentNode && n.parentNode !== editor && !(n.parentNode.classList && n.parentNode.classList.contains('section'))) {
+          n = n.parentNode;
+        }
+        var parent = n.parentNode;
+        var p = document.createElement('p');
+        p.innerHTML = '<br>';
+        if (n === editor) {
+          editor.appendChild(block);
+          editor.appendChild(p);
+        } else {
+          parent.insertBefore(block, n.nextSibling);
+          parent.insertBefore(p, block.nextSibling);
+        }
+        var r = document.createRange();
+        r.setStart(p, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      } else {
+        editor.appendChild(block);
+      }
+      saveSelection();
+      afterChange();
+    }
+
+    function insertCustomBlock(type) {
+      var block;
+      if (type === 'codeblock') {
+        block = document.createElement('pre');
+        block.innerHTML = '<code>// Write code here...</code>';
+      } else if (type === 'pagebreak') {
+        block = document.createElement('div');
+        block.className = 'page-break';
+        block.setAttribute('contenteditable', 'false');
+      } else {
+        block = document.createElement('div');
+        block.className = type;
+        if (type === 'section') block.innerHTML = '<h2>New Section</h2><p>Content goes here...</p>';
+        else if (type === 'analogy') block.innerHTML = '<strong>Analogy:</strong> Replace this text.';
+        else if (type === 'definition') block.innerHTML = '<strong>Definition:</strong> Replace this text.';
+        else if (type === 'example') block.innerHTML = '<strong>Example:</strong> Replace this text.';
+      }
+      insertNodeAtCaret(block);
+    }
+
+    /* ---------- Tables ---------- */
+    function insertTable() {
+      var html = '<table><thead><tr><th>Header 1</th><th>Header 2</th><th>Header 3</th></tr></thead><tbody>' +
+        '<tr><td>Data</td><td>Data</td><td>Data</td></tr>' +
+        '<tr><td>Data</td><td>Data</td><td>Data</td></tr></tbody></table><p><br></p>';
+      restoreSelection();
+      try { document.execCommand('insertHTML', false, html); } catch (e) {}
+      saveSelection();
+      afterChange();
+    }
+
+    function currentCell() {
+      if (!savedRange) return null;
+      var n = savedRange.startContainer;
+      while (n && n !== editor) {
+        if (n.nodeName === 'TD' || n.nodeName === 'TH') return n;
+        n = n.parentNode;
+      }
+      return null;
+    }
+
+    function addRow() {
+      var cell = currentCell();
+      if (!cell) return showToast('Place the cursor inside a table cell first');
+      var tr = cell.parentNode;
+      var table = cell.closest('table');
+      var nr = document.createElement('tr');
+      for (var i = 0; i < tr.cells.length; i++) {
+        var td = document.createElement('td');
+        td.innerHTML = 'Data';
+        nr.appendChild(td);
+      }
+      if (tr.parentNode.nodeName === 'THEAD') {
+        var tb = table.tBodies[0] || table.appendChild(document.createElement('tbody'));
+        tb.insertBefore(nr, tb.firstChild);
+      } else {
+        tr.parentNode.insertBefore(nr, tr.nextSibling);
+      }
+      afterChange();
+    }
+
+    function addCol() {
+      var cell = currentCell();
+      if (!cell) return showToast('Place the cursor inside a table cell first');
+      var idx = cell.cellIndex;
+      Array.prototype.forEach.call(cell.closest('table').rows, function (row) {
+        var ref = row.cells[idx];
+        if (!ref) return;
+        var nc = document.createElement(ref.nodeName.toLowerCase());
+        nc.innerHTML = ref.nodeName === 'TH' ? 'Header' : 'Data';
+        row.insertBefore(nc, ref.nextSibling);
+      });
+      afterChange();
+    }
+
+    function delRow() {
+      var cell = currentCell();
+      if (!cell) return showToast('Place the cursor inside a table cell first');
+      var tr = cell.parentNode;
+      var table = cell.closest('table');
+      tr.parentNode.removeChild(tr);
+      if (!table.rows.length) table.parentNode.removeChild(table);
+      savedRange = null;
+      afterChange();
+    }
+
+    function delCol() {
+      var cell = currentCell();
+      if (!cell) return showToast('Place the cursor inside a table cell first');
+      var idx = cell.cellIndex;
+      var table = cell.closest('table');
+      Array.prototype.forEach.call(table.rows, function (row) {
+        if (row.cells[idx]) row.removeChild(row.cells[idx]);
+      });
+      if (!table.rows[0] || !table.rows[0].cells.length) table.parentNode.removeChild(table);
+      savedRange = null;
+      afterChange();
+    }
+
+    /* ---------- Images ---------- */
+    $('imageUpload').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var block = document.createElement('div');
+        block.className = 'image-section';
+        var img = document.createElement('img');
+        img.src = ev.target.result;
+        img.alt = 'Inserted image';
+        var cap = document.createElement('div');
+        cap.className = 'caption';
+        cap.setAttribute('contenteditable', 'true');
+        cap.textContent = 'Click to add an image caption...';
+        block.appendChild(img);
+        block.appendChild(cap);
+        insertNodeAtCaret(block);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    /* ---------- Find & replace ---------- */
+    var findIdx = -1;
+
+    function toggleFind() {
+      var open = findBar.classList.toggle('open');
+      $('btnFind').classList.toggle('active', open);
+      if (open) {
+        var sel = window.getSelection();
+        var picked = sel && !sel.isCollapsed ? sel.toString() : '';
+        if (picked && picked.length < 80 && picked.indexOf('\n') === -1) findInput.value = picked;
+        findInput.focus();
+        findInput.select();
+      } else {
+        findCount.textContent = '';
+      }
+    }
+
+    function getMatches(term) {
+      var out = [];
+      if (!term) return out;
+      var t = term.toLowerCase();
+      var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      var n;
+      while ((n = walker.nextNode())) {
+        var s = n.nodeValue.toLowerCase();
+        var i = s.indexOf(t);
+        while (i !== -1) {
+          out.push({ node: n, start: i });
+          i = s.indexOf(t, i + t.length);
+        }
+      }
+      return out;
+    }
+
+    function findStep(dir) {
+      var term = findInput.value;
+      var m = getMatches(term);
+      if (!m.length) {
+        findCount.textContent = term ? '0/0' : '';
+        if (term) showToast('No matches');
+        return null;
+      }
+      findIdx = (findIdx + dir + m.length) % m.length;
+      var x = m[findIdx];
+      var r = document.createRange();
+      r.setStart(x.node, x.start);
+      r.setEnd(x.node, x.start + term.length);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      savedRange = r.cloneRange();
+      if (x.node.parentElement) x.node.parentElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      findCount.textContent = (findIdx + 1) + '/' + m.length;
+      return r;
+    }
+
+    function replaceOne() {
+      var term = findInput.value;
+      if (!term) return;
+      var current = savedRange ? savedRange.toString().toLowerCase() : '';
+      if (current === term.toLowerCase()) {
+        restoreSelection();
+        try { document.execCommand('insertText', false, replaceInput.value); } catch (e) {}
+        saveSelection();
+        scheduleSave();
+        findIdx -= 1;
+      }
+      findStep(1);
+    }
+
+    function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+    function replaceAll() {
+      var term = findInput.value;
+      if (!term) return;
+      var re = new RegExp(escapeRegex(term), 'gi');
+      var repl = replaceInput.value;
+      var count = 0;
+      var walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      var nodes = [];
+      var n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function (node) {
+        if (re.test(node.nodeValue)) {
+          re.lastIndex = 0;
+          node.nodeValue = node.nodeValue.replace(re, function () { count++; return repl; });
+        }
+        re.lastIndex = 0;
+      });
+      findIdx = -1;
+      findCount.textContent = '';
+      showToast(count ? count + ' replaced' : 'No matches');
+      scheduleSave();
+    }
+
+    findInput.addEventListener('input', function () { findIdx = -1; findCount.textContent = ''; });
+    findInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+      if (e.key === 'Escape') toggleFind();
+    });
+    replaceInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); replaceOne(); }
+      if (e.key === 'Escape') toggleFind();
+    });
+
+    /* ---------- Backup / restore ---------- */
+    function saveBackup() {
+      var payload = {
+        version: 1,
+        title: docTitle.value || 'Untitled Note',
+        html: editor.innerHTML,
+        updatedAt: new Date().toISOString()
+      };
+      var safeName = (docTitle.value || 'kselis-note').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      download(new Blob([JSON.stringify(payload)], { type: 'application/json' }), (safeName || 'kselis-note') + '.kselis-doc');
+      showToast('Backup saved');
+    }
+
+    $('importDocInput').addEventListener('change', function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          var parsed = JSON.parse(ev.target.result);
+          if (!parsed || typeof parsed.html !== 'string') throw new Error('Invalid file');
+          editor.innerHTML = parsed.html;
+          if (parsed.title) docTitle.value = parsed.title;
+          scheduleSave();
+          showToast('Document restored');
+        } catch (err) {
+          showToast('Invalid .kselis-doc file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function download(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function safeFileName(title, fallback) {
+      return (title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || fallback;
+    }
+
+    /* ---------- Export: Word (.doc) ---------- */
+    function exportWord() {
+      var title = docTitle.value || 'Kselis Note';
+      var css = 'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#111}' +
+        'h1{font-family:Georgia,serif;font-size:24pt}h2{font-family:Georgia,serif;font-size:17pt;border-bottom:1px solid #ccc}' +
+        'h3{font-family:Georgia,serif;font-size:13pt}table{border-collapse:collapse;width:100%}' +
+        'td,th{border:1px solid #999;padding:6px 10px}th{background:#f0f0f0}' +
+        'blockquote{border-left:3px solid #000;padding-left:12px;color:#555;font-style:italic}' +
+        'pre,code{font-family:Consolas,monospace;background:#f4f4f4}' +
+        '.analogy{background:#f4f7fb;border-left:3px solid #111;padding:8px 12px}' +
+        '.definition{background:#f9f8f3;border-left:3px solid #854d0e;padding:8px 12px}' +
+        '.example{background:#f5f5f5;border:1px solid #ddd;padding:8px 12px}' +
+        '.page-break{page-break-after:always}';
+      var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>' + css + '</style></head><body>' +
+        editor.innerHTML + '</body></html>';
+      download(new Blob(['\ufeff', html], { type: 'application/msword' }), safeFileName(title, 'kselis-note') + '.doc');
+      showToast('Word file exported');
+    }
+
+    /* ---------- Export: HTML note ---------- */
+    function exportHtml() {
+      var title = docTitle.value || 'Kselis Note';
+      var open = '<' + 'script';
+      var close = '<' + '/script>';
+      var parts = [
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n',
+        '  <meta charset="UTF-8">\n',
+        '  <meta name="viewport" content="width=device-width, initial-scale=1">\n',
+        '  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Raleway:wght@400;700&display=swap" rel="stylesheet">\n',
+        '  <link rel="stylesheet" href="style.css">\n',
+        '  ' + open + ' src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js">' + close + '\n',
+        '  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">\n',
+        '  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/darcula.min.css">\n',
+        '  ' + open + ' src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js">' + close + '\n',
+        '  ' + open + ' src="https://kselis.github.io/computational_thinking/playground/sandbox.js" defer>' + close + '\n',
+        '  <title>' + escapeHtml(title) + '</title>\n',
+        '</head>\n<body>\n',
+        editor.innerHTML,
+        '\n<div class="button-group">\n',
+        '  <a class="button action-btn" href="#">&larr;</a>\n',
+        '  <a class="button action-btn" onclick="window.print()">Save as PDF</a>\n',
+        '  <a class="button action-btn" href="#">&rarr;</a>\n',
+        '</div>\n',
+        '<button class="timer-circle" id="timer-toggle" aria-label="Toggle Timer">\n',
+        '  <div id="minimal-timer">00:00</div>\n',
+        '  <div id="timer-icon">&#9208;</div>\n',
+        '</button>\n',
+        open + '>\n',
+        'let totalSeconds = 0, timerInterval = null, isRunning = true;\n',
+        'const timerDisplay = document.getElementById("minimal-timer");\n',
+        'const timerIcon = document.getElementById("timer-icon");\n',
+        'const toggleBtn = document.getElementById("timer-toggle");\n',
+        'function updateDisplay() {\n',
+        '  const m = String(Math.floor(totalSeconds / 60)).padStart(2, "0");\n',
+        '  const s = String(totalSeconds % 60).padStart(2, "0");\n',
+        '  timerDisplay.textContent = m + ":" + s;\n',
+        '}\n',
+        'function startTimer() { timerInterval = setInterval(() => { totalSeconds++; updateDisplay(); }, 1000); timerIcon.textContent = "\\u23F8"; isRunning = true; }\n',
+        'function pauseTimer() { clearInterval(timerInterval); timerIcon.textContent = "\\u25B6"; isRunning = false; }\n',
+        'toggleBtn.addEventListener("click", () => isRunning ? pauseTimer() : startTimer());\n',
+        'startTimer();\n',
+        close + '\n</body>\n</html>'
+      ];
+      download(new Blob([parts.join('')], { type: 'text/html' }), safeFileName(title, 'kselis-note') + '.html');
+      showToast('HTML exported');
+    }
+
+    /* ---------- Download stylesheet ---------- */
+    function downloadCss() {
+      var css = [
+        ':root {',
+        '  --text-primary: #111111;',
+        '  --text-heading: #111111;',
+        '  --accent-color: #000000;',
+        '  --bg-backdrop: #fafafa;',
+        '  --border-color: #dddddd;',
+        '  --code-bg: #f4f4f4;',
+        '  --code-text: #c2410c;',
+        '}',
+        'html {',
+        '  background-color: var(--bg-backdrop);',
+        '  background-image: linear-gradient(to right, rgba(0,0,0,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.03) 1px, transparent 1px);',
+        '  background-size: 40px 40px;',
+        '}',
+        'body {',
+        '  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+        '  color: var(--text-primary);',
+        '  line-height: 1.75;',
+        '  font-size: 1.03rem;',
+        '  max-width: 860px;',
+        '  margin: 40px auto;',
+        '  padding: 56px 72px;',
+        '  background: #ffffff;',
+        '  border: 1px solid var(--border-color);',
+        '  border-radius: 4px;',
+        '}',
+        "h1, h2, h3 { font-family: 'Playfair Display', serif; color: var(--text-heading); }",
+        'h1 { font-size: 2.35rem; margin-top: 0; }',
+        'h2 { font-size: 1.6rem; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; margin-top: 1.4em; }',
+        'a { color: var(--accent-color); text-decoration: underline; }',
+        'blockquote { margin: 18px 0; padding: 10px 18px; border-left: 3px solid #000; color: #666; font-style: italic; background: #f5f5f5; }',
+        'code { background: var(--code-bg); padding: 2px 6px; border-radius: 3px; font-size: 0.88em; color: var(--code-text); }',
+        'pre { background: #f5f5f5; border: 1px solid var(--border-color); padding: 14px 16px; border-radius: 4px; overflow-x: auto; }',
+        'pre code { background: transparent; color: #111; padding: 0; }',
+        '.section { margin-bottom: 28px; }',
+        '.analogy { background: #f4f7fb; border-left: 3px solid #111; padding: 14px 18px; margin: 18px 0; }',
+        '.definition { background: #f9f8f3; border-left: 3px solid #854d0e; padding: 14px 18px; margin: 18px 0; }',
+        '.example { background: #f5f5f5; border: 1px solid var(--border-color); padding: 14px 18px; margin: 18px 0; border-radius: 4px; }',
+        'table { border-collapse: collapse; width: 100%; margin: 22px 0; }',
+        'th, td { padding: 10px 14px; border: 1px solid var(--border-color); text-align: left; }',
+        'th { background: #f5f5f5; font-weight: 600; }',
+        '.image-section { display: flex; flex-direction: column; align-items: center; margin: 28px 0; padding: 18px; background: #f5f5f5; border: 1px solid var(--border-color); border-radius: 4px; }',
+        '.image-section img { max-width: 100%; max-height: 460px; }',
+        '.caption { margin-top: 12px; font-size: 0.88rem; color: #666; font-style: italic; }',
+        '.page-break { border: none; margin: 0; }',
+        '.button-group { display: flex; justify-content: center; gap: 14px; margin-top: 40px; }',
+        '.action-btn { background: #000; color: #fff !important; padding: 10px 20px; border-radius: 4px; text-decoration: none; font-size: 0.9rem; cursor: pointer; }',
+        '.timer-circle { position: fixed; top: 24px; right: 24px; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--border-color); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }',
+        '@page { margin: 0; }',
+        '@media (max-width: 768px) { body { margin: 0; padding: 24px 18px; border: none; } }',
+        '@media print { .button-group, .timer-circle { display: none !important; } body { border: none; margin: 0; padding: 18mm; } .page-break { page-break-after: always; } }'
+      ].join('\n');
+      download(new Blob([css], { type: 'text/css' }), 'style.css');
+      showToast('CSS downloaded');
+    }
+
+    /* ---------- Clear document ---------- */
+    function clearDoc() {
+      if (confirm('Clear this entire document? This cannot be undone.')) {
+        docTitle.value = 'Untitled Note';
+        editor.innerHTML = '<h1>Note Title</h1><div class="section"><h2>Introduction</h2><p>Start typing your notes here...</p></div>';
+        savedRange = null;
+        scheduleSave();
+        showToast('Document cleared');
+      }
+    }
+
+    /* ---------- Action router (all buttons) ---------- */
+    var actions = {
+      exec:        function (arg) { exec(arg); },
+      undo:        function () { exec('undo'); },
+      redo:        function () { exec('redo'); },
+      block:       function (arg) { setBlock(arg); },
+      link:        insertLink,
+      image:       function () { saveSelection(); $('imageUpload').click(); },
+      insertBlock: insertCustomBlock,
+      inlineCode:  wrapInlineCode,
+      clearFormat: clearFormatting,
+      textColor:   function () { saveSelection(); $('textColor').click(); },
+      hiliteColor: function () { saveSelection(); $('hiliteColor').click(); },
+      table:       insertTable,
+      addRow:      addRow,
+      addCol:      addCol,
+      delRow:      delRow,
+      delCol:      delCol,
+      find:        toggleFind,
+      findNext:    function () { findStep(1); },
+      findPrev:    function () { findStep(-1); },
+      replaceOne:  replaceOne,
+      replaceAll:  replaceAll,
+      outline:     toggleOutline,
+      focus:       toggleFocus,
+      print:       function () { window.print(); },
+      exportDoc:   exportWord,
+      exportHtml:  exportHtml,
+      downloadCss: downloadCss,
+      saveBackup:  saveBackup,
+      openBackup:  function () { $('importDocInput').click(); },
+      theme:       toggleTheme,
+      clear:       clearDoc
+    };
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      var fn = actions[btn.getAttribute('data-act')];
+      if (fn) fn(btn.getAttribute('data-arg'));
+    });
+
+    /* ---------- Dropdowns & colour pickers ---------- */
+    function bindSelect(id, handler) {
+      var el = $(id);
+      el.addEventListener('change', function () {
+        var v = el.value;
+        if (v) handler(v);
+        el.selectedIndex = 0;
+      });
+    }
+    bindSelect('selStyle', setBlock);
+    bindSelect('selFont', setFont);
+    bindSelect('selSize', setFontSize);
+    bindSelect('selLine', setLineHeight);
+
+    $('textColor').addEventListener('input', function (e) {
+      $('textBar').style.color = e.target.value;
+      applyColor('text', e.target.value);
+    });
+    $('hiliteColor').addEventListener('input', function (e) {
+      $('hiliteBar').style.color = e.target.value;
+      applyColor('hilite', e.target.value);
+    });
+    /* clicking the hidden colour input must not bubble back to the button */
+    $('textColor').addEventListener('click', function (e) { e.stopPropagation(); });
+    $('hiliteColor').addEventListener('click', function (e) { e.stopPropagation(); });
+
+    /* ---------- Keyboard ---------- */
+    editor.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        try { document.execCommand(e.shiftKey ? 'outdent' : 'indent', false, null); } catch (err) {}
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault();
+        if (!findBar.classList.contains('open')) toggleFind();
+        else { findInput.focus(); findInput.select(); }
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        scheduleSave();
+        showToast('Saved locally');
+      }
+    });
+
+    /* ---------- Plain-text paste ---------- */
+    editor.addEventListener('paste', function (e) {
+      e.preventDefault();
+      var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      try { document.execCommand('insertText', false, text); } catch (err) {}
+    });
+
+    /* ---------- Mobile hold-to-learn tooltips ---------- */
+    var tooltipEl = $('customTooltip');
+    var pressTimer;
+    function hideTooltip() {
+      clearTimeout(pressTimer);
+      tooltipEl.classList.remove('visible');
+    }
+    document.querySelectorAll('.icon-btn').forEach(function (btn) {
+      btn.addEventListener('touchstart', function () {
+        var name = btn.getAttribute('title');
+        if (!name) return;
+        pressTimer = setTimeout(function () {
+          tooltipEl.textContent = name;
+          tooltipEl.classList.add('visible');
+        }, 400);
+      }, { passive: true });
+      btn.addEventListener('touchend', hideTooltip);
+      btn.addEventListener('touchmove', hideTooltip);
+    });
+
+    /* ---------- Boot ---------- */
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+    try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
+    loadSavedDoc();
+    updateStats();
+  })();
+  </script>
+</body>
+</html>
