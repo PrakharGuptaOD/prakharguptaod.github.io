@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kselis Whiteboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #ef4444;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Raleway', sans-serif;
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* --- CANVAS LAYERS --- */
+    .canvas-container {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background-color: var(--bg);
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    #bgBoard { pointer-events: none; z-index: 1; }
+    #board { z-index: 2; cursor: crosshair; }
+
+    /* Live Eraser Cursor */
+    #eraserCursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      border: 1.5px solid #475569;
+      background: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 50;
+      display: none;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.8);
+    }
+
+    /* --- FLOATING UI PANELS --- */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      z-index: 100;
+    }
+
+    /* Top-Left Actions */
+    .top-left {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      padding: 0 10px 0 6px;
+      border-right: 1px solid var(--border);
+      margin-right: 4px;
+    }
+
+    /* Top-Center Contextual Tool Options */
+    .options-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .options-bar.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -8px);
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active {
+      border-color: var(--surface);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    input[type="color"] {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    .size-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      width: 90px;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      -webkit-appearance: none;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .size-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* Top-Right Background & Export */
+    .top-right {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+    }
+
+    .export-wrap { position: relative; }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 175px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 200;
+    }
+
+    .dropdown-menu.open { display: flex; }
+
+    .dropdown-item {
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .dropdown-item:hover { background: #f3f4f6; }
+    .dropdown-item .material-symbols-outlined { font-size: 18px; color: var(--muted); }
+
+    /* Left Vertical Toolbar */
+    .toolbar {
+      position: fixed;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 6px;
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      color: #4b5563;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+      position: relative;
+    }
+
+    .tool-btn .material-symbols-outlined { font-size: 21px; }
+    .tool-btn:hover { background: #f3f4f6; color: #111827; }
+    .tool-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.25);
+    }
+    .tool-btn.danger:hover { background: #fef2f2; color: var(--danger); }
+    .tool-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .v-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    .h-divider {
+      width: 24px;
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      padding: 5px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: #4b5563;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn .material-symbols-outlined { font-size: 19px; }
+    .nav-btn:hover { background: #f3f4f6; color: #111827; }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .page-info {
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-width: 44px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .zoom-readout {
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-width: 48px;
+    }
+    .zoom-readout:hover { background: #f3f4f6; }
+
+    /* --- INTERACTIVE CANVAS ITEMS (TEXT & IMAGE) --- */
+    .canvas-item-wrapper {
+      position: absolute;
+      border: 1.5px dashed transparent;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      touch-action: none;
+      z-index: 30;
+    }
+
+    .canvas-item-wrapper.active {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      border-radius: 4px;
+    }
+
+    .canvas-item-wrapper .editable-text {
+      background: transparent;
+      border: none;
+      outline: none;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: 'Raleway', sans-serif;
+      min-width: 40px;
+      min-height: 24px;
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .canvas-item-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+
+    .handle {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      z-index: 31;
+      color: #4b5563;
+      cursor: pointer;
+    }
+    .handle:hover { background: #f9fafb; color: #111827; }
+    .resize-handle { bottom: -13px; right: -13px; cursor: nwse-resize; }
+    .done-handle { top: -13px; right: -13px; color: var(--accent); }
+    .drag-handle { top: -13px; left: -13px; cursor: move; }
+    .delete-handle { bottom: -13px; left: -13px; color: var(--danger); }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: #1f2937;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 300;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 16px;
+      border: 2px dashed var(--accent);
+      background: rgba(238, 242, 255, 0.75);
+      border-radius: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+      z-index: 250;
+      pointer-events: none;
+    }
+    .drop-overlay.visible { display: flex; }
+
+    /* Shortcuts Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 400;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 20px 24px;
+      width: min(380px, 90vw);
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.16);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1rem; }
+    .shortcut-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.85rem;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .shortcut-row:last-child { border-bottom: none; }
+    kbd {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #374151;
+    }
+
+    /* --- MOBILE RESPONSIVENESS --- */
+    @media (max-width: 768px) {
+      .brand { display: none; }
+      .top-left { top: 10px; left: 10px; }
+      .top-right { top: 10px; right: 10px; }
+      .options-bar {
+        top: 64px;
+        max-width: calc(100vw - 20px);
+        overflow-x: auto;
+      }
+      .toolbar {
+        left: 50%;
+        top: auto;
+        bottom: 66px;
+        transform: translateX(-50%);
+        flex-direction: row;
+        max-width: calc(100vw - 20px);
+        overflow-x: auto;
+        padding: 6px 8px;
+      }
+      .h-divider { width: 1px; height: 22px; margin: 0 3px; }
+      .bottom-nav { bottom: 10px; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas Layers -->
+  <div class="canvas-container" id="canvasContainer">
+    <canvas id="bgBoard"></canvas>
+    <canvas id="board"></canvas>
+  </div>
+  <div id="eraserCursor"></div>
+  <div class="drop-overlay" id="dropOverlay">Drop image onto whiteboard</div>
+
+  <!-- Top-Left: Brand & History -->
+  <div class="panel top-left">
+    <span class="brand">Kselis</span>
+    <button class="tool-btn" id="btnUndo" title="Undo (Ctrl+Z)"><span class="material-symbols-outlined">undo</span></button>
+    <button class="tool-btn" id="btnRedo" title="Redo (Ctrl+Shift+Z)"><span class="material-symbols-outlined">redo</span></button>
+  </div>
+
+  <!-- Top-Center: Contextual Tool Options -->
+  <div class="panel options-bar" id="optionsBar"></div>
+
+  <!-- Top-Right: Background, Clear & Export -->
+  <div class="panel top-right">
+    <button class="tool-btn" id="btnBgPattern" title="Cycle Background (Blank / Dots / Grid / Ruled)">
+      <span class="material-symbols-outlined">grid_on</span>
+    </button>
+    <button class="tool-btn danger" id="btnClear" title="Clear Current Page">
+      <span class="material-symbols-outlined">delete_sweep</span>
+    </button>
+    <div class="v-divider"></div>
+    <div class="export-wrap">
+      <button class="tool-btn" id="btnExportMenu" title="Export Board">
+        <span class="material-symbols-outlined">download</span>
+      </button>
+      <div class="dropdown-menu" id="exportMenu">
+        <button class="dropdown-item" id="btnExportPDF">
+          <span class="material-symbols-outlined">picture_as_pdf</span>
+          Download PDF (All Pages)
+        </button>
+        <button class="dropdown-item" id="btnExportPNG">
+          <span class="material-symbols-outlined">image</span>
+          Download PNG (Current)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left Toolbar -->
+  <nav class="panel toolbar">
+    <button class="tool-btn" data-tool="select" title="Select & Edit (V)"><span class="material-symbols-outlined">arrow_selector_tool</span></button>
+    <button class="tool-btn active" data-tool="pen" title="Pen (P)"><span class="material-symbols-outlined">edit</span></button>
+    <button class="tool-btn" data-tool="eraser" title="Eraser (E)"><span class="material-symbols-outlined">ink_eraser</span></button>
+    <div class="h-divider"></div>
+    <button class="tool-btn" data-tool="line" title="Line (L)"><span class="material-symbols-outlined">horizontal_rule</span></button>
+    <button class="tool-btn" data-tool="arrow" title="Arrow (A)"><span class="material-symbols-outlined">north_east</span></button>
+    <button class="tool-btn" data-tool="rect" title="Rectangle (R)"><span class="material-symbols-outlined">crop_square</span></button>
+    <button class="tool-btn" data-tool="circle" title="Circle / Ellipse (O)"><span class="material-symbols-outlined">circle</span></button>
+    <div class="h-divider"></div>
+    <button class="tool-btn" data-tool="text" title="Text (T)"><span class="material-symbols-outlined">title</span></button>
+    <button class="tool-btn" data-tool="image" title="Insert Image (I)"><span class="material-symbols-outlined">add_photo_alternate</span></button>
+    <button class="tool-btn" data-tool="pan" title="Pan (H or Hold Space)"><span class="material-symbols-outlined">pan_tool</span></button>
+  </nav>
+
+  <!-- Bottom Navigation -->
+  <div class="panel bottom-nav">
+    <button class="nav-btn" id="prevPage" title="Previous Page"><span class="material-symbols-outlined">chevron_left</span></button>
+    <span class="page-info" id="pageIndicator">1 / 1</span>
+    <button class="nav-btn" id="nextPage" title="Next Page"><span class="material-symbols-outlined">chevron_right</span></button>
+    <button class="nav-btn" id="addPage" title="New Page" style="color: var(--accent);"><span class="material-symbols-outlined">add_circle</span></button>
+    <button class="nav-btn" id="delPage" title="Delete Current Page"><span class="material-symbols-outlined">remove_circle_outline</span></button>
+
+    <div class="v-divider"></div>
+
+    <button class="nav-btn" id="zoomOut" title="Zoom Out"><span class="material-symbols-outlined">remove</span></button>
+    <button class="zoom-readout" id="zoomReset" title="Reset Zoom to 100%">100%</button>
+    <button class="nav-btn" id="zoomIn" title="Zoom In"><span class="material-symbols-outlined">add</span></button>
+    <button class="nav-btn" id="zoomFit" title="Fit Content to Screen"><span class="material-symbols-outlined">fit_screen</span></button>
+
+    <div class="v-divider"></div>
+    <button class="nav-btn" id="btnHelp" title="Keyboard Shortcuts (?)"><span class="material-symbols-outlined">help_outline</span></button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Shortcuts Modal -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Keyboard Shortcuts</h3>
+        <button class="nav-btn" id="closeHelp"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="shortcut-row"><span>Select / Pen / Eraser</span><span><kbd>V</kbd> <kbd>P</kbd> <kbd>E</kbd></span></div>
+      <div class="shortcut-row"><span>Line / Arrow / Rect / Circle</span><span><kbd>L</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd></span></div>
+      <div class="shortcut-row"><span>Text / Image / Pan</span><span><kbd>T</kbd> <kbd>I</kbd> <kbd>H</kbd></span></div>
+      <div class="shortcut-row"><span>Temporary Pan</span><span>Hold <kbd>Space</kbd> or Middle-click</span></div>
+      <div class="shortcut-row"><span>Zoom / Pan Canvas</span><span><kbd>Ctrl</kbd>+Scroll / Scroll</span></div>
+      <div class="shortcut-row"><span>Adjust Brush / Eraser Size</span><span><kbd>[</kbd> / <kbd>]</kbd></span></div>
+      <div class="shortcut-row"><span>Undo / Redo</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd></span></div>
+      <div class="shortcut-row"><span>Paste Image</span><span><kbd>Ctrl+V</kbd> or Drag &amp; Drop</span></div>
+      <div class="shortcut-row"><span>Reset View</span><span><kbd>Ctrl+0</kbd></span></div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    /**
+     * Application State & Config
+     */
+    const SWATCH_COLORS = ['#1e293b', '#4f46e5', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6'];
+    const BG_PATTERNS = ['dots', 'grid', 'ruled', 'blank'];
+    const STORAGE_KEY = 'kselis_whiteboard_v2';
+
+    const createEmptyPage = () => ({
+      paths: [],
+      offsetX: 0,
+      offsetY: 0,
+      scale: 1,
+      history: [],
+      redoStack: []
+    });
+
+    const state = {
+      tool: 'pen',
+      prevTool: null,
+      color: '#1e293b',
+      size: 4,
+      eraserSize: 30,
+      textSize: 24,
+      bgPatternIndex: 0,
+      isDrawing: false,
+      isPanning: false,
+      spaceHeld: false,
+      pages: [createEmptyPage()],
+      currentPage: 0,
+      dpr: window.devicePixelRatio || 1,
+      panStart: { x: 0, y: 0 },
+      shapeStart: null,
+      currentPath: null,
+      activeItem: null
+    };
+
+    const TOOL_CONFIGS = {
+      select: { hasColor: false, hasSize: false },
+      pen:    { hasColor: true,  hasSize: true, minSize: 1,  maxSize: 50 },
+      eraser: { hasColor: false, hasSize: true, minSize: 10, maxSize: 120 },
+      line:   { hasColor: true,  hasSize: true, minSize: 1,  maxSize: 20 },
+      arrow:  { hasColor: true,  hasSize: true, minSize: 1,  maxSize: 20 },
+      rect:   { hasColor: true,  hasSize: true, minSize: 1,  maxSize: 20 },
+      circle: { hasColor: true,  hasSize: true, minSize: 1,  maxSize: 20 },
+      text:   { hasColor: true,  hasSize: true, minSize: 12, maxSize: 120 },
+      image:  { hasColor: false, hasSize: false },
+      pan:    { hasColor: false, hasSize: false }
+    };
+
+    const bgCanvas = document.getElementById('bgBoard');
+    const bgCtx = bgCanvas.getContext('2d');
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const eraserCursor = document.getElementById('eraserCursor');
+    const optionsBar = document.getElementById('optionsBar');
+    const toolBtns = document.querySelectorAll('.tool-btn[data-tool]');
+    const imageCache = new Map();
+
+    const getPage = () => state.pages[state.currentPage];
+
+    function getCachedImage(src) {
+      if (imageCache.has(src)) return imageCache.get(src);
+      const img = new Image();
+      img.onload = () => redraw();
+      img.src = src;
+      imageCache.set(src, img);
+      return img;
+    }
+
+    /**
+     * Toast Feedback
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /**
+     * Persistence (Auto-Save)
+     */
+    let saveTimer = null;
+    function scheduleAutoSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          const payload = {
+            currentPage: state.currentPage,
+            bgPatternIndex: state.bgPatternIndex,
+            pages: state.pages.map(p => ({
+              paths: p.paths,
+              offsetX: p.offsetX,
+              offsetY: p.offsetY,
+              scale: p.scale
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+          // Ignore quota errors on very large embedded images
+        }
+      }, 450);
+    }
+
+    function loadAutoSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.pages) && data.pages.length > 0) {
+          state.pages = data.pages.map(p => ({
+            paths: Array.isArray(p.paths) ? p.paths : [],
+            offsetX: p.offsetX || 0,
+            offsetY: p.offsetY || 0,
+            scale: p.scale || 1,
+            history: [],
+            redoStack: []
+          }));
+          state.currentPage = Math.min(data.currentPage || 0, state.pages.length - 1);
+          state.bgPatternIndex = data.bgPatternIndex ?? 0;
+          // Preload cached images
+          state.pages.forEach(p => p.paths.forEach(item => {
+            if (item.tool === 'image' && item.src) getCachedImage(item.src);
+          }));
+        }
+      } catch (e) {
+        // Ignore corrupted storage
+      }
+    }
+
+    /**
+     * Initialization & Resizing
+     */
+    function resizeCanvas() {
+      const container = document.getElementById('canvasContainer');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      state.dpr = window.devicePixelRatio || 1;
+
+      [bgCanvas, canvas].forEach(c => {
+        c.width = w * state.dpr;
+        c.height = h * state.dpr;
+        c.style.width = `${w}px`;
+        c.style.height = `${h}px`;
+      });
+
+      redraw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const page = getPage();
+      return {
+        x: (clientX - rect.left - page.offsetX) / page.scale,
+        y: (clientY - rect.top - page.offsetY) / page.scale
+      };
+    }
+
+    /**
+     * Per-Page History (Undo / Redo)
+     */
+    function saveState() {
+      const page = getPage();
+      page.history.push(JSON.parse(JSON.stringify(page.paths)));
+      if (page.history.length > 60) page.history.shift();
+      page.redoStack = [];
+      updateHistoryButtons();
+      scheduleAutoSave();
+    }
+
+    function undo() {
+      const page = getPage();
+      if (page.history.length === 0) return;
+      if (state.activeItem) finalizeItem(false);
+      page.redoStack.push(JSON.parse(JSON.stringify(page.paths)));
+      page.paths = page.history.pop();
+      redraw();
+      updateHistoryButtons();
+      scheduleAutoSave();
+    }
+
+    function redo() {
+      const page = getPage();
+      if (page.redoStack.length === 0) return;
+      if (state.activeItem) finalizeItem(false);
+      page.history.push(JSON.parse(JSON.stringify(page.paths)));
+      page.paths = page.redoStack.pop();
+      redraw();
+      updateHistoryButtons();
+      scheduleAutoSave();
+    }
+
+    function updateHistoryButtons() {
+      const page = getPage();
+      document.getElementById('btnUndo').disabled = page.history.length === 0;
+      document.getElementById('btnRedo').disabled = page.redoStack.length === 0;
+    }
+
+    document.getElementById('btnUndo').addEventListener('click', undo);
+    document.getElementById('btnRedo').addEventListener('click', redo);
+    document.getElementById('btnClear').addEventListener('click', () => {
+      const page = getPage();
+      if (page.paths.length === 0 && !state.activeItem) return;
+      if (confirm('Clear everything on this page?')) {
+        if (state.activeItem) { state.activeItem.remove(); state.activeItem = null; }
+        saveState();
+        page.paths = [];
+        redraw();
+        scheduleAutoSave();
+        showToast('Page cleared');
+      }
+    });
+
+    /**
+     * Toolbar & Contextual Options Bar
+     */
+    function setActiveTool(toolName) {
+      if (state.activeItem) finalizeItem();
+      state.tool = toolName;
+
+      toolBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.tool === toolName));
+
+      if (toolName === 'pan') canvas.style.cursor = 'grab';
+      else if (toolName === 'select') canvas.style.cursor = 'default';
+      else if (toolName === 'text') canvas.style.cursor = 'text';
+      else if (toolName === 'eraser') canvas.style.cursor = 'none';
+      else canvas.style.cursor = 'crosshair';
+
+      if (toolName !== 'eraser') eraserCursor.style.display = 'none';
+      renderOptions(toolName);
+    }
+
+    function renderOptions(toolName) {
+      const config = TOOL_CONFIGS[toolName];
+      optionsBar.innerHTML = '';
+
+      if (!config || (!config.hasColor && !config.hasSize)) {
+        optionsBar.classList.add('hidden');
+        return;
+      }
+      optionsBar.classList.remove('hidden');
+
+      if (config.hasColor) {
+        const swatchesWrap = document.createElement('div');
+        swatchesWrap.className = 'swatches';
+
+        SWATCH_COLORS.forEach(hex => {
+          const btn = document.createElement('button');
+          btn.className = 'swatch' + (state.color.toLowerCase() === hex ? ' active' : '');
+          btn.style.backgroundColor = hex;
+          btn.title = hex;
+          btn.onclick = () => applyColor(hex);
+          swatchesWrap.appendChild(btn);
+        });
+
+        const colorInput = document.createElement('input');
+        colorInput.type = 'color';
+        colorInput.value = state.color;
+        colorInput.title = 'Custom color';
+        colorInput.oninput = (e) => applyColor(e.target.value, false);
+        swatchesWrap.appendChild(colorInput);
+
+        optionsBar.appendChild(swatchesWrap);
+      }
+
+      if (config.hasColor && config.hasSize) {
+        const div = document.createElement('div');
+        div.className = 'v-divider';
+        optionsBar.appendChild(div);
+      }
+
+      if (config.hasSize) {
+        const wrap = document.createElement('div');
+        wrap.className = 'size-control';
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = config.minSize;
+        slider.max = config.maxSize;
+        const currentVal = toolName === 'eraser' ? state.eraserSize : (toolName === 'text' ? state.textSize : state.size);
+        slider.value = currentVal;
+
+        const badge = document.createElement('span');
+        badge.className = 'size-badge';
+        badge.textContent = currentVal + 'px';
+
+        slider.oninput = (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (toolName === 'eraser') {
+            state.eraserSize = val;
+            updateEraserCursorSize();
+          } else if (toolName === 'text') {
+            state.textSize = val;
+            if (state.activeItem && state.activeItem.dataset.type === 'text') {
+              const ta = state.activeItem.querySelector('.editable-text');
+              ta.style.fontSize = (val * getPage().scale) + 'px';
+              state.activeItem.dataset.fontSize = val;
+            }
+          } else {
+            state.size = val;
+          }
+          badge.textContent = val + 'px';
+        };
+
+        wrap.appendChild(slider);
+        wrap.appendChild(badge);
+        optionsBar.appendChild(wrap);
+      }
+    }
+
+    function applyColor(hex, rerender = true) {
+      state.color = hex;
+      if (state.activeItem && state.activeItem.dataset.type === 'text') {
+        state.activeItem.querySelector('.editable-text').style.color = hex;
+      }
+      if (rerender) renderOptions(state.tool);
+    }
+
+    toolBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.tool;
+        if (t === 'image') { document.getElementById('fileInput').click(); return; }
+        setActiveTool(t);
+      });
+    });
+
+    // Background pattern cycling
+    document.getElementById('btnBgPattern').addEventListener('click', () => {
+      state.bgPatternIndex = (state.bgPatternIndex + 1) % BG_PATTERNS.length;
+      const name = BG_PATTERNS[state.bgPatternIndex];
+      drawBackground();
+      scheduleAutoSave();
+      showToast(`Background: ${name.charAt(0).toUpperCase() + name.slice(1)}`);
+    });
+
+    /**
+     * Eraser Cursor Preview
+     */
+    function updateEraserCursorSize() {
+      const diameter = Math.max(8, state.eraserSize * getPage().scale);
+      eraserCursor.style.width = diameter + 'px';
+      eraserCursor.style.height = diameter + 'px';
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.tool === 'eraser' && !state.isPanning) {
+        updateEraserCursorSize();
+        eraserCursor.style.display = 'block';
+        eraserCursor.style.left = e.clientX + 'px';
+        eraserCursor.style.top = e.clientY + 'px';
+      } else {
+        eraserCursor.style.display = 'none';
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      eraserCursor.style.display = 'none';
+    });
+
+    /**
+     * Hit Testing for Select & Edit Text/Image
+     */
+    function checkHit(x, y) {
+      const page = getPage();
+      for (let i = page.paths.length - 1; i >= 0; i--) {
+        const p = page.paths[i];
+        if (p.tool === 'text' || p.tool === 'image') {
+          if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return i;
+        }
+      }
+      return -1;
+    }
+
+    /**
+     * Drawing & Canvas Pointer Events
+     */
+    canvas.addEventListener('pointerdown', startDraw);
+    window.addEventListener('pointermove', moveDraw);
+    window.addEventListener('pointerup', endDraw);
+
+    function startDraw(e) {
+      if (e.target !== canvas) return;
+      if (e.button === 2) return; // Ignore right-click
+
+      const pos = getPointerPos(e);
+      const page = getPage();
+
+      // Middle mouse button or Pan tool / Spacebar
+      if (e.button === 1 || state.tool === 'pan' || state.spaceHeld) {
+        e.preventDefault();
+        state.isPanning = true;
+        state.panStart = { x: e.clientX, y: e.clientY };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (state.activeItem) {
+        finalizeItem();
+      }
+
+      // Select or Text tool: check existing items first
+      if (state.tool === 'select' || state.tool === 'text') {
+        const hitIndex = checkHit(pos.x, pos.y);
+        if (hitIndex !== -1 && (state.tool === 'select' || page.paths[hitIndex].tool === 'text')) {
+          saveState();
+          const item = page.paths[hitIndex];
+          page.paths.splice(hitIndex, 1);
+          redraw();
+          createItem(item.tool, item.x, item.y, null, item);
+          return;
+        }
+        if (state.tool === 'text') {
+          createItem('text', pos.x, pos.y);
+          return;
+        }
+        // Empty click in select mode does nothing
+        return;
+      }
+
+      saveState();
+      state.isDrawing = true;
+      const drawSize = state.tool === 'eraser' ? state.eraserSize : state.size;
+
+      if (state.tool === 'pen' || state.tool === 'eraser') {
+        state.currentPath = {
+          tool: state.tool,
+          color: state.color,
+          size: drawSize,
+          points: [{ x: pos.x, y: pos.y }]
+        };
+        page.paths.push(state.currentPath);
+      } else if (['line', 'arrow', 'rect', 'circle'].includes(state.tool)) {
+        state.shapeStart = { x: pos.x, y: pos.y };
+      }
+    }
+
+    function moveDraw(e) {
+      const page = getPage();
+      if (state.isPanning) {
+        page.offsetX += e.clientX - state.panStart.x;
+        page.offsetY += e.clientY - state.panStart.y;
+        state.panStart = { x: e.clientX, y: e.clientY };
+        redraw();
+        return;
+      }
+      if (!state.isDrawing) return;
+      const pos = getPointerPos(e);
+
+      if (state.tool === 'pen' || state.tool === 'eraser') {
+        state.currentPath.points.push({ x: pos.x, y: pos.y });
+        redraw();
+      } else if (['line', 'arrow', 'rect', 'circle'].includes(state.tool)) {
+        redraw();
+        drawShapePreview(pos);
+      }
+    }
+
+    function endDraw(e) {
+      if (state.isPanning) {
+        state.isPanning = false;
+        canvas.style.cursor = (state.tool === 'pan' || state.spaceHeld) ? 'grab' : (state.tool === 'eraser' ? 'none' : 'crosshair');
+        scheduleAutoSave();
+        return;
+      }
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+
+      const pos = getPointerPos(e);
+      const page = getPage();
+
+      if (state.tool === 'line' || state.tool === 'arrow') {
+        page.paths.push({
+          tool: state.tool,
+          color: state.color,
+          size: state.size,
+          start: state.shapeStart,
+          end: { x: pos.x, y: pos.y }
+        });
+      } else if (state.tool === 'rect' || state.tool === 'circle') {
+        page.paths.push({
+          tool: state.tool,
+          color: state.color,
+          size: state.size,
+          start: state.shapeStart,
+          w: pos.x - state.shapeStart.x,
+          h: pos.y - state.shapeStart.y
+        });
+      }
+
+      state.currentPath = null;
+      state.shapeStart = null;
+      redraw();
+      scheduleAutoSave();
+    }
+
+    /**
+     * Background Grid Renderer (Separate Layer — Never Erased)
+     */
+    function drawBackground() {
+      const pattern = BG_PATTERNS[state.bgPatternIndex];
+      const w = bgCanvas.width / state.dpr;
+      const h = bgCanvas.height / state.dpr;
+
+      bgCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      bgCtx.clearRect(0, 0, w, h);
+
+      if (pattern === 'blank') return;
+
+      const page = getPage();
+      const step = 28 * page.scale;
+      if (step < 8) return; // Avoid visual clutter when zoomed far out
+
+      const startX = ((page.offsetX % step) + step) % step;
+      const startY = ((page.offsetY % step) + step) % step;
+
+      if (pattern === 'dots') {
+        bgCtx.fillStyle = '#cbd5e1';
+        const r = Math.max(1, Math.min(2, 1.3 * page.scale));
+        for (let x = startX; x < w; x += step) {
+          for (let y = startY; y < h; y += step) {
+            bgCtx.beginPath();
+            bgCtx.arc(x, y, r, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+        }
+      } else if (pattern === 'grid') {
+        bgCtx.strokeStyle = '#e5e7eb';
+        bgCtx.lineWidth = 1;
+        bgCtx.beginPath();
+        for (let x = startX; x < w; x += step) { bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); }
+        for (let y = startY; y < h; y += step) { bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); }
+        bgCtx.stroke();
+      } else if (pattern === 'ruled') {
+        bgCtx.strokeStyle = '#e2e8f0';
+        bgCtx.lineWidth = 1;
+        bgCtx.beginPath();
+        for (let y = startY; y < h; y += step) { bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); }
+        bgCtx.stroke();
+      }
+    }
+
+    /**
+     * Shared Path Renderer (Exact Brush Stroke Engine Preserved)
+     */
+    function renderPath(targetCtx, path) {
+      targetCtx.beginPath();
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+
+      if (path.tool === 'eraser') {
+        targetCtx.globalCompositeOperation = 'destination-out';
+        targetCtx.lineWidth = path.size;
+      } else {
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.strokeStyle = path.color;
+        targetCtx.fillStyle = path.color;
+        targetCtx.lineWidth = path.size;
+      }
+
+      if (path.tool === 'pen' || path.tool === 'eraser') {
+        if (path.points.length < 2) return;
+        targetCtx.moveTo(path.points[0].x, path.points[0].y);
+        for (let i = 1; i < path.points.length - 2; i++) {
+          const xc = (path.points[i].x + path.points[i + 1].x) / 2;
+          const yc = (path.points[i].y + path.points[i + 1].y) / 2;
+          targetCtx.quadraticCurveTo(path.points[i].x, path.points[i].y, xc, yc);
+        }
+        targetCtx.quadraticCurveTo(
+          path.points[path.points.length - 2].x,
+          path.points[path.points.length - 2].y,
+          path.points[path.points.length - 1].x,
+          path.points[path.points.length - 1].y
+        );
+        targetCtx.stroke();
+
+      } else if (path.tool === 'line') {
+        targetCtx.moveTo(path.start.x, path.start.y);
+        targetCtx.lineTo(path.end.x, path.end.y);
+        targetCtx.stroke();
+
+      } else if (path.tool === 'arrow') {
+        drawArrow(targetCtx, path.start.x, path.start.y, path.end.x, path.end.y, path.size);
+
+      } else if (path.tool === 'rect') {
+        targetCtx.strokeRect(path.start.x, path.start.y, path.w, path.h);
+
+      } else if (path.tool === 'circle') {
+        const cx = path.start.x + path.w / 2;
+        const cy = path.start.y + path.h / 2;
+        targetCtx.ellipse(cx, cy, Math.abs(path.w / 2), Math.abs(path.h / 2), 0, 0, Math.PI * 2);
+        targetCtx.stroke();
+
+      } else if (path.tool === 'text') {
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.font = `${path.fontSize}px 'Raleway', sans-serif`;
+        targetCtx.textBaseline = 'top';
+        const lines = path.content.split('\n');
+        const lh = path.fontSize * 1.2;
+        lines.forEach((line, i) => targetCtx.fillText(line, path.x + 5, path.y + 5 + (i * lh)));
+
+      } else if (path.tool === 'image') {
+        targetCtx.globalCompositeOperation = 'source-over';
+        const img = path.src ? getCachedImage(path.src) : null;
+        if (img && img.complete && img.naturalWidth > 0) {
+          targetCtx.drawImage(img, path.x, path.y, path.w, path.h);
+        }
+      }
+    }
+
+    function drawArrow(targetCtx, x1, y1, x2, y2, size) {
+      const headLen = Math.max(12, size * 3.5);
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      targetCtx.moveTo(x1, y1);
+      targetCtx.lineTo(x2, y2);
+      targetCtx.moveTo(x2, y2);
+      targetCtx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      targetCtx.moveTo(x2, y2);
+      targetCtx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      targetCtx.stroke();
+    }
+
+    function redraw() {
+      drawBackground();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const page = getPage();
+      ctx.setTransform(
+        state.dpr * page.scale, 0, 0, state.dpr * page.scale,
+        state.dpr * page.offsetX, state.dpr * page.offsetY
+      );
+
+      for (const path of page.paths) {
+        renderPath(ctx, path);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawShapePreview(currentPos) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = state.color;
+      ctx.lineWidth = state.size;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      if (state.tool === 'line') {
+        ctx.moveTo(state.shapeStart.x, state.shapeStart.y);
+        ctx.lineTo(currentPos.x, currentPos.y);
+        ctx.stroke();
+      } else if (state.tool === 'arrow') {
+        drawArrow(ctx, state.shapeStart.x, state.shapeStart.y, currentPos.x, currentPos.y, state.size);
+      } else if (state.tool === 'rect') {
+        ctx.rect(state.shapeStart.x, state.shapeStart.y, currentPos.x - state.shapeStart.x, currentPos.y - state.shapeStart.y);
+        ctx.stroke();
+      } else if (state.tool === 'circle') {
+        const w = currentPos.x - state.shapeStart.x;
+        const h = currentPos.y - state.shapeStart.y;
+        ctx.ellipse(state.shapeStart.x + w / 2, state.shapeStart.y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    /**
+     * Interactive Item Wrapper (WYSIWYG Text & Image)
+     */
+    function createItem(type, x, y, imgSource, existingData = null) {
+      if (state.activeItem) finalizeItem();
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'canvas-item-wrapper active';
+
+      const page = getPage();
+      wrapper.style.left = (x * page.scale + page.offsetX) + 'px';
+      wrapper.style.top = (y * page.scale + page.offsetY) + 'px';
+      wrapper.dataset.worldX = x;
+      wrapper.dataset.worldY = y;
+      wrapper.dataset.type = type;
+
+      const currentFontSize = existingData ? existingData.fontSize : state.textSize;
+      const currentColor = existingData ? existingData.color : state.color;
+
+      if (type === 'text') {
+        const ta = document.createElement('div');
+        ta.className = 'editable-text';
+        ta.contentEditable = 'true';
+        ta.style.fontSize = (currentFontSize * page.scale) + 'px';
+        ta.style.padding = (5 * page.scale) + 'px';
+        ta.style.lineHeight = '1.2';
+        ta.style.color = currentColor;
+
+        if (existingData) ta.innerText = existingData.content;
+        wrapper.appendChild(ta);
+        wrapper.dataset.fontSize = currentFontSize;
+
+        setTimeout(() => {
+          ta.focus();
+          const range = document.createRange();
+          const sel = window.getSelection();
+          range.selectNodeContents(ta);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }, 30);
+
+      } else if (type === 'image') {
+        const src = existingData ? existingData.src : imgSource;
+        const img = document.createElement('img');
+        img.src = src;
+        wrapper.dataset.src = src;
+
+        if (existingData) {
+          wrapper.style.width = (existingData.w * page.scale) + 'px';
+          wrapper.style.height = (existingData.h * page.scale) + 'px';
+          wrapper.dataset.aspect = existingData.w / existingData.h;
+        } else {
+          wrapper.style.width = (320 * page.scale) + 'px';
+          img.onload = () => {
+            const aspect = img.naturalWidth / img.naturalHeight;
+            wrapper.dataset.aspect = aspect;
+            wrapper.style.height = ((320 * page.scale) / aspect) + 'px';
+          };
+        }
+        wrapper.appendChild(img);
+      }
+
+      // Drag Handle
+      const dragHandle = document.createElement('div');
+      dragHandle.className = 'handle drag-handle';
+      dragHandle.title = 'Move';
+      dragHandle.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">drag_indicator</span>';
+      wrapper.appendChild(dragHandle);
+
+      // Delete Handle
+      const delHandle = document.createElement('div');
+      delHandle.className = 'handle delete-handle';
+      delHandle.title = 'Delete';
+      delHandle.innerHTML = '<span class="material-symbols-outlined" style="font-size:15px;">delete</span>';
+      delHandle.onclick = (e) => {
+        e.stopPropagation();
+        wrapper.remove();
+        state.activeItem = null;
+        redraw();
+        scheduleAutoSave();
+      };
+      wrapper.appendChild(delHandle);
+
+      // Resize Handle (Images)
+      if (type === 'image') {
+        const resizeHandle = document.createElement('div');
+        resizeHandle.className = 'handle resize-handle';
+        resizeHandle.title = 'Resize (Hold Shift for free resize)';
+        resizeHandle.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px;">open_in_full</span>';
+        wrapper.appendChild(resizeHandle);
+      }
+
+      // Done Handle
+      const doneBtn = document.createElement('div');
+      doneBtn.className = 'handle done-handle';
+      doneBtn.title = 'Done';
+      doneBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">check</span>';
+      doneBtn.onclick = (e) => { e.stopPropagation(); finalizeItem(); };
+      wrapper.appendChild(doneBtn);
+
+      setupInteractions(wrapper);
+      document.getElementById('canvasContainer').appendChild(wrapper);
+      state.activeItem = wrapper;
+    }
+
+    function setupInteractions(el) {
+      let startX, startY, startW, startH, startLeft, startTop;
+
+      const dragHandle = el.querySelector('.drag-handle');
+      dragHandle.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = parseFloat(el.style.left);
+        startTop = parseFloat(el.style.top);
+
+        function doDrag(ev) {
+          el.style.left = (startLeft + (ev.clientX - startX)) + 'px';
+          el.style.top = (startTop + (ev.clientY - startY)) + 'px';
+        }
+        function stopDrag() {
+          window.removeEventListener('pointermove', doDrag);
+          window.removeEventListener('pointerup', stopDrag);
+          const page = getPage();
+          el.dataset.worldX = (parseFloat(el.style.left) - page.offsetX) / page.scale;
+          el.dataset.worldY = (parseFloat(el.style.top) - page.offsetY) / page.scale;
+        }
+        window.addEventListener('pointermove', doDrag);
+        window.addEventListener('pointerup', stopDrag);
+      });
+
+      const resizeHandle = el.querySelector('.resize-handle');
+      if (resizeHandle) {
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          startX = e.clientX;
+          startY = e.clientY;
+          startW = el.offsetWidth;
+          startH = el.offsetHeight;
+          const aspect = parseFloat(el.dataset.aspect) || (startW / startH);
+
+          function doResize(ev) {
+            const newW = Math.max(40, startW + (ev.clientX - startX));
+            const newH = ev.shiftKey ? Math.max(40, startH + (ev.clientY - startY)) : (newW / aspect);
+            el.style.width = newW + 'px';
+            el.style.height = newH + 'px';
+          }
+          function stopResize() {
+            window.removeEventListener('pointermove', doResize);
+            window.removeEventListener('pointerup', stopResize);
+          }
+          window.addEventListener('pointermove', doResize);
+          window.addEventListener('pointerup', stopResize);
+        });
+      }
+    }
+
+    function finalizeItem(recordHistory = true) {
+      if (!state.activeItem) return;
+      const el = state.activeItem;
+      const type = el.dataset.type;
+      const page = getPage();
+
+      const worldX = parseFloat(el.dataset.worldX);
+      const worldY = parseFloat(el.dataset.worldY);
+      const w = el.offsetWidth / page.scale;
+      const h = el.offsetHeight / page.scale;
+
+      if (type === 'text') {
+        const ta = el.querySelector('.editable-text');
+        if (ta.innerText.trim()) {
+          if (recordHistory) saveState();
+          page.paths.push({
+            tool: 'text',
+            content: ta.innerText,
+            x: worldX,
+            y: worldY,
+            w,
+            h,
+            color: ta.style.color,
+            fontSize: parseInt(el.dataset.fontSize, 10)
+          });
+        }
+      } else if (type === 'image') {
+        const src = el.dataset.src;
+        if (src) {
+          if (recordHistory) saveState();
+          getCachedImage(src);
+          page.paths.push({ tool: 'image', src, x: worldX, y: worldY, w, h });
+        }
+      }
+
+      el.remove();
+      state.activeItem = null;
+      redraw();
+      scheduleAutoSave();
+    }
+
+    /**
+     * Image Insertion (File Picker, Drag & Drop, Clipboard Paste)
+     */
+    function insertImageFromDataUrl(dataUrl) {
+      const page = getPage();
+      const centerX = (canvas.width / state.dpr / 2 - page.offsetX) / page.scale;
+      const centerY = (canvas.height / state.dpr / 2 - page.offsetY) / page.scale;
+      createItem('image', centerX - 160, centerY - 120, dataUrl);
+    }
+
+    function readImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => insertImageFromDataUrl(ev.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      readImageFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    window.addEventListener('paste', (e) => {
+      if (document.activeElement && document.activeElement.isContentEditable) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          readImageFile(item.getAsFile());
+          showToast('Image pasted');
+          break;
+        }
+      }
+    });
+
+    const dropOverlay = document.getElementById('dropOverlay');
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropOverlay.classList.add('visible');
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) dropOverlay.classList.remove('visible');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropOverlay.classList.remove('visible');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) readImageFile(file);
+    });
+
+    /**
+     * Zoom & Pan (Wheel, Zoom-to-Point, Fit to Screen)
+     */
+    function setZoomAtPoint(newScale, screenX, screenY) {
+      const page = getPage();
+      const clamped = Math.max(0.15, Math.min(5, newScale));
+      if (state.activeItem) finalizeItem();
+
+      const worldX = (screenX - page.offsetX) / page.scale;
+      const worldY = (screenY - page.offsetY) / page.scale;
+      page.scale = clamped;
+      page.offsetX = screenX - worldX * page.scale;
+      page.offsetY = screenY - worldY * page.scale;
+
+      updateZoomUI();
+      redraw();
+    }
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const page = getPage();
+      if (e.ctrlKey || e.metaKey) {
+        const factor = Math.exp(-e.deltaY * 0.005);
+        setZoomAtPoint(page.scale * factor, e.clientX, e.clientY);
+      } else {
+        if (state.activeItem) finalizeItem();
+        page.offsetX -= e.deltaX;
+        page.offsetY -= e.deltaY;
+        redraw();
+      }
+    }, { passive: false });
+
+    function updateZoomUI() {
+      document.getElementById('zoomReset').textContent = Math.round(getPage().scale * 100) + '%';
+      if (state.tool === 'eraser') updateEraserCursorSize();
+    }
+
+    document.getElementById('zoomIn').addEventListener('click', () => {
+      setZoomAtPoint(getPage().scale * 1.2, window.innerWidth / 2, window.innerHeight / 2);
+    });
+    document.getElementById('zoomOut').addEventListener('click', () => {
+      setZoomAtPoint(getPage().scale / 1.2, window.innerWidth / 2, window.innerHeight / 2);
+    });
+    document.getElementById('zoomReset').addEventListener('click', () => {
+      const page = getPage();
+      if (state.activeItem) finalizeItem();
+      page.scale = 1;
+      page.offsetX = 0;
+      page.offsetY = 0;
+      updateZoomUI();
+      redraw();
+    });
+
+    document.getElementById('zoomFit').addEventListener('click', () => {
+      const page = getPage();
+      if (state.activeItem) finalizeItem();
+      const bounds = getPageBounds(page);
+      if (!bounds) {
+        page.scale = 1; page.offsetX = 0; page.offsetY = 0;
+      } else {
+        const pad = 80;
+        const cw = canvas.width / state.dpr;
+        const ch = canvas.height / state.dpr;
+        const bw = bounds.maxX - bounds.minX;
+        const bh = bounds.maxY - bounds.minY;
+        const scale = Math.min(2, Math.max(0.2, Math.min((cw - pad * 2) / Math.max(bw, 1), (ch - pad * 2) / Math.max(bh, 1))));
+        page.scale = scale;
+        page.offsetX = (cw - bw * scale) / 2 - bounds.minX * scale;
+        page.offsetY = (ch - bh * scale) / 2 - bounds.minY * scale;
+      }
+      updateZoomUI();
+      redraw();
+    });
+
+    /**
+     * Page Navigation
+     */
+    function updatePageUI() {
+      document.getElementById('pageIndicator').textContent = `${state.currentPage + 1} / ${state.pages.length}`;
+      document.getElementById('prevPage').disabled = state.currentPage === 0;
+      document.getElementById('nextPage').disabled = state.currentPage === state.pages.length - 1;
+      document.getElementById('delPage').disabled = state.pages.length <= 1;
+      updateZoomUI();
+      updateHistoryButtons();
+      redraw();
+    }
+
+    document.getElementById('addPage').addEventListener('click', () => {
+      if (state.activeItem) finalizeItem();
+      state.pages.push(createEmptyPage());
+      state.currentPage = state.pages.length - 1;
+      updatePageUI();
+      scheduleAutoSave();
+    });
+
+    document.getElementById('delPage').addEventListener('click', () => {
+      if (state.pages.length <= 1) return;
+      if (!confirm(`Delete page ${state.currentPage + 1}?`)) return;
+      if (state.activeItem) { state.activeItem.remove(); state.activeItem = null; }
+      state.pages.splice(state.currentPage, 1);
+      state.currentPage = Math.max(0, state.currentPage - 1);
+      updatePageUI();
+      scheduleAutoSave();
+      showToast('Page deleted');
+    });
+
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (state.activeItem) finalizeItem();
+      if (state.currentPage > 0) { state.currentPage--; updatePageUI(); }
+    });
+
+    document.getElementById('nextPage').addEventListener('click', () => {
+      if (state.activeItem) finalizeItem();
+      if (state.currentPage < state.pages.length - 1) { state.currentPage++; updatePageUI(); }
+    });
+
+    /**
+     * Keyboard Shortcuts
+     */
+    window.addEventListener('keydown', (e) => {
+      const isEditing = document.activeElement && (
+        document.activeElement.isContentEditable ||
+        document.activeElement.tagName === 'INPUT' ||
+        document.activeElement.tagName === 'TEXTAREA'
+      );
+
+      if (e.key === 'Escape') {
+        if (state.activeItem) finalizeItem();
+        document.getElementById('helpModal').classList.remove('open');
+        document.getElementById('exportMenu').classList.remove('open');
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isEditing) {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !isEditing) {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        document.getElementById('zoomReset').click();
+        return;
+      }
+
+      if (isEditing) return;
+
+      if (e.code === 'Space' && !state.spaceHeld) {
+        e.preventDefault();
+        state.spaceHeld = true;
+        canvas.style.cursor = 'grab';
+        eraserCursor.style.display = 'none';
+        return;
+      }
+
+      const keyMap = {
+        v: 'select', p: 'pen', e: 'eraser', l: 'line',
+        a: 'arrow', r: 'rect', o: 'circle', t: 'text', h: 'pan'
+      };
+      const k = e.key.toLowerCase();
+      if (keyMap[k]) {
+        setActiveTool(keyMap[k]);
+      } else if (k === 'i') {
+        document.getElementById('fileInput').click();
+      } else if (k === '[') {
+        adjustCurrentSize(-2);
+      } else if (k === ']') {
+        adjustCurrentSize(2);
+      } else if (e.key === '?') {
+        document.getElementById('helpModal').classList.toggle('open');
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && state.spaceHeld) {
+        state.spaceHeld = false;
+        if (!state.isPanning) setActiveTool(state.tool);
+      }
+    });
+
+    function adjustCurrentSize(delta) {
+      const cfg = TOOL_CONFIGS[state.tool];
+      if (!cfg || !cfg.hasSize) return;
+      if (state.tool === 'eraser') {
+        state.eraserSize = Math.min(cfg.maxSize, Math.max(cfg.minSize, state.eraserSize + delta * 2));
+        updateEraserCursorSize();
+      } else if (state.tool === 'text') {
+        state.textSize = Math.min(cfg.maxSize, Math.max(cfg.minSize, state.textSize + delta));
+      } else {
+        state.size = Math.min(cfg.maxSize, Math.max(cfg.minSize, state.size + delta));
+      }
+      renderOptions(state.tool);
+    }
+
+    /**
+     * Export Engine (Clean White Composite — Zero Eraser Trace)
+     */
+    function getPageBounds(page) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      let hasVisibleContent = false;
+
+      page.paths.forEach(p => {
+        if (p.tool === 'eraser') return; // Don't let eraser strokes bloat export bounds
+        hasVisibleContent = true;
+        const pad = (p.size || 0) / 2;
+
+        if (p.tool === 'pen') {
+          p.points.forEach(pt => {
+            if (pt.x - pad < minX) minX = pt.x - pad;
+            if (pt.x + pad > maxX) maxX = pt.x + pad;
+            if (pt.y - pad < minY) minY = pt.y - pad;
+            if (pt.y + pad > maxY) maxY = pt.y + pad;
+          });
+        } else if (p.tool === 'line' || p.tool === 'arrow') {
+          const extra = p.tool === 'arrow' ? Math.max(12, p.size * 3.5) : pad;
+          minX = Math.min(minX, p.start.x - extra, p.end.x - extra);
+          maxX = Math.max(maxX, p.start.x + extra, p.end.x + extra);
+          minY = Math.min(minY, p.start.y - extra, p.end.y - extra);
+          maxY = Math.max(maxY, p.start.y + extra, p.end.y + extra);
+        } else if (p.tool === 'rect' || p.tool === 'circle') {
+          const x1 = Math.min(p.start.x, p.start.x + p.w) - pad;
+          const x2 = Math.max(p.start.x, p.start.x + p.w) + pad;
+          const y1 = Math.min(p.start.y, p.start.y + p.h) - pad;
+          const y2 = Math.max(p.start.y, p.start.y + p.h) + pad;
+          minX = Math.min(minX, x1); maxX = Math.max(maxX, x2);
+          minY = Math.min(minY, y1); maxY = Math.max(maxY, y2);
+        } else if (p.tool === 'text' || p.tool === 'image') {
+          minX = Math.min(minX, p.x);
+          maxX = Math.max(maxX, p.x + (p.w || 100));
+          minY = Math.min(minY, p.y);
+          maxY = Math.max(maxY, p.y + (p.h || 40));
+        }
+      });
+
+      return hasVisibleContent ? { minX, minY, maxX, maxY } : null;
+    }
+
+    function renderPageToCleanCanvas(page) {
+      const bounds = getPageBounds(page) || { minX: 0, minY: 0, maxX: 800, maxY: 600 };
+      const padding = 50;
+      const logicalW = Math.max(200, (bounds.maxX - bounds.minX) + padding * 2);
+      const logicalH = Math.max(200, (bounds.maxY - bounds.minY) + padding * 2);
+
+      // High-DPI export (2x), safely capped to avoid browser canvas limits
+      const maxDim = 4096;
+      const exportScale = Math.min(2, maxDim / Math.max(logicalW, logicalH));
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = Math.round(logicalW * exportScale);
+      tempCanvas.height = Math.round(logicalH * exportScale);
+      const tCtx = tempCanvas.getContext('2d');
+
+      // 1. Draw all paths on a TRANSPARENT canvas so `destination-out` erases cleanly
+      tCtx.scale(exportScale, exportScale);
+      tCtx.translate(-bounds.minX + padding, -bounds.minY + padding);
+      for (const path of page.paths) {
+        renderPath(tCtx, path);
+      }
+
+      // 2. Composite solid white BEHIND the finished artwork (eliminates all eraser traces)
+      tCtx.setTransform(1, 0, 0, 1, 0, 0);
+      tCtx.globalCompositeOperation = 'destination-over';
+      tCtx.fillStyle = '#ffffff';
+      tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+      tCtx.globalCompositeOperation = 'source-over';
+
+      return { canvas: tempCanvas, width: logicalW, height: logicalH };
+    }
+
+    // Export Dropdown Controls
+    const exportMenu = document.getElementById('exportMenu');
+    document.getElementById('btnExportMenu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportMenu.classList.toggle('open');
+    });
+    window.addEventListener('click', () => exportMenu.classList.remove('open'));
+
+    document.getElementById('btnExportPDF').addEventListener('click', () => {
+      if (state.activeItem) finalizeItem();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'px' });
+      doc.deletePage(1);
+
+      state.pages.forEach(page => {
+        const { canvas: outCanvas, width, height } = renderPageToCleanCanvas(page);
+        doc.addPage([width, height], width > height ? 'l' : 'p');
+        doc.addImage(outCanvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
+      });
+
+      doc.save('kselis-whiteboard.pdf');
+      showToast('PDF downloaded');
+    });
+
+    document.getElementById('btnExportPNG').addEventListener('click', () => {
+      if (state.activeItem) finalizeItem();
+      const { canvas: outCanvas } = renderPageToCleanCanvas(getPage());
+      const link = document.createElement('a');
+      link.download = `kselis-whiteboard-page-${state.currentPage + 1}.png`;
+      link.href = outCanvas.toDataURL('image/png');
+      link.click();
+      showToast('PNG downloaded');
+    });
+
+    // Help Modal
+    const helpModal = document.getElementById('helpModal');
+    document.getElementById('btnHelp').addEventListener('click', () => helpModal.classList.add('open'));
+    document.getElementById('closeHelp').addEventListener('click', () => helpModal.classList.remove('open'));
+    helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.remove('open'); });
+
+    /**
+     * Boot
+     */
+    loadAutoSave();
+    setActiveTool('pen');
+    updatePageUI();
+    resizeCanvas();
+  </script>
+</body>
+</html>
